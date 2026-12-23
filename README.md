@@ -7,7 +7,10 @@
 
 ```bash
 npm install
+npm run build:foot
 python3 -m http.server 4173
 ```
 
 Откройте `http://localhost:4173`. На телефоне приложение доступно по локальному адресу компьютера в той же сети.
+
+`npm run build:foot` пересоздаёт `assets/foot_atlas_layers.glb` из генератора на Python без дополнительных библиотек.

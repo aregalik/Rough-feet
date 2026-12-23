@@ -4,6 +4,7 @@
   "description": "Мобильная браузерная мини-игра об уходе за стопой.",
   "main": "index.js",
   "scripts": {
+    "build:foot": "python3 scripts/generate_foot_atlas.py",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
