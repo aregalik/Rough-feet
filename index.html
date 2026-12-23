@@ -3,186 +3,375 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Подологический Симулятор — Инструменты, Физика и Препараты</title>
+  <title>Уход за стопой — браузерная игра подолога</title>
   <style>
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-      font-family: 'Inter', system-ui, sans-serif;
-      background: #0b0f17; color: #e2e8f0;
+    :root {
+      color-scheme: light;
+      --ink: #2b2926;
+      --muted: #89847d;
+      --line: rgba(53, 49, 42, .16);
+      --panel: rgba(250, 248, 242, .88);
+      --accent: #aa7554;
+      --accent-soft: #ead9c9;
     }
-    #viewer { position: fixed; inset: 0; z-index: 1; }
-    .scroll-thin::-webkit-scrollbar { width: 5px; }
-    .scroll-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
 
-    .fixed { position: fixed; }
-    .top-3 { top: 12px; } .top-20 { top: 80px; }
-    .left-3 { left: 12px; } .right-3 { right: 12px; }
-    .z-20 { z-index: 20; }
-    .pointer-events-none { pointer-events: none; } .pointer-events-auto { pointer-events: auto; }
-    .flex { display: flex; } .grid { display: grid; }
-    .items-start { align-items: flex-start; } .items-center { align-items: center; }
-    .justify-between { justify-content: space-between; }
-    .gap-1-5 { gap: 6px; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; }
-    .grid-cols-1 { grid-template-columns: 1fr; } .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .w-72 { width: 288px; } .w-full { width: 100%; } .h-2 { height: 8px; } .h-2-5 { height: 10px; }
-    .h-1-5 { height: 6px; } .min-h-\\[44px\\] { min-height: 44px; }
-    .rounded-full { border-radius: 9999px; } .rounded-lg { border-radius: 8px; } .rounded-xl { border-radius: 12px; } .rounded-2xl { border-radius: 16px; }
-    .border { border: 1px solid; } .border-slate-700\\/70 { border-color: rgba(51,65,85,.7); } .border-slate-800 { border-color: #1e293b; }
-    .bg-slate-900\\/85 { background: rgba(15,23,42,.85); } .bg-slate-950 { background: #020617; } .bg-slate-950\\/70 { background: rgba(2,6,23,.7); }
-    .bg-slate-950\\/50 { background: rgba(2,6,23,.5); } .bg-slate-800 { background: #1e293b; } .bg-sky-400 { background: #38bdf8; }
-    .bg-sky-500\\/20 { background: rgba(14,165,233,.2); } .bg-emerald-400 { background: #34d399; } .bg-cyan-400 { background: #22d3ee; }
-    .bg-rose-500 { background: #f43f5e; } .bg-amber-400 { background: #fbbf24; }
-    .border-sky-400 { border-color: #38bdf8; } .text-sky-200 { color: #bae6fd; } .text-sky-300 { color: #7dd3fc; }
-    .text-sky-400 { color: #38bdf8; } .text-slate-100 { color: #f1f5f9; } .text-slate-200 { color: #e2e8f0; }
-    .text-slate-300 { color: #cbd5e1; } .text-slate-400 { color: #94a3b8; } .text-white { color: #fff; }
-    .text-emerald-400 { color: #34d399; } .text-amber-300 { color: #fcd34d; } .text-amber-200 { color: #fde68a; }
-    .text-cyan-300 { color: #67e8f9; } .text-cyan-200 { color: #a5f3fc; } .text-rose-400 { color: #fb7185; } .text-rose-200 { color: #fecdd3; }
-    .text-emerald-200 { color: #a7f3d0; } .text-blue-200 { color: #bfdbfe; }
-    .text-xs { font-size: 12px; } .text-sm { font-size: 14px; } .text-base { font-size: 16px; } .text-\\[10px\\] { font-size: 10px; } .text-\\[11px\\] { font-size: 11px; }
-    .font-medium { font-weight: 500; } .font-semibold { font-weight: 600; } .font-mono { font-family: ui-monospace, monospace; }
-    .uppercase { text-transform: uppercase; } .tracking-wider { letter-spacing: .08em; }
-    .leading-relaxed { line-height: 1.625; }
-    .px-2 { padding-left: 8px; padding-right: 8px; } .px-2-5 { padding-left: 10px; padding-right: 10px; } .px-3 { padding-left: 12px; padding-right: 12px; } .px-4 { padding-left: 16px; padding-right: 16px; }
-    .py-1 { padding-top: 4px; padding-bottom: 4px; } .py-1-5 { padding-top: 6px; padding-bottom: 6px; } .py-2 { padding-top: 8px; padding-bottom: 8px; } .py-2-5 { padding-top: 10px; padding-bottom: 10px; }
-    .p-2 { padding: 8px; } .p-2-5 { padding: 10px; } .p-3 { padding: 12px; } .p-4 { padding: 16px; }
-    .mt-0-5 { margin-top: 2px; } .mb-1 { margin-bottom: 4px; } .mb-1-5 { margin-bottom: 6px; } .pt-1 { padding-top: 4px; }
-    .space-y-1-5 > * + * { margin-top: 6px; } .space-y-2 > * + * { margin-top: 8px; } .space-y-3 > * + * { margin-top: 12px; }
-    .overflow-hidden { overflow: hidden; } .overflow-y-auto { overflow-y: auto; }
-    .shadow-2xl { box-shadow: 0 20px 50px rgba(0,0,0,.45); }
-    .backdrop-blur-md { backdrop-filter: blur(12px); }
-    .accent-sky-400 { accent-color: #38bdf8; } .accent-amber-400 { accent-color: #fbbf24; }
-    .col-span-2 { grid-column: span 2; } .transition-all { transition: all .2s ease; }
-    .hidden { display: none; }
-    button, select, input { font: inherit; }
-    button { cursor: pointer; }
-    .tool-btn { min-height: 38px; text-align: left; }
-    .layer-option { display: flex; align-items: center; gap: 8px; color: #cbd5e1; font-size: 11px; }
-    .layer-option input { accent-color: #38bdf8; }
-    aside { box-shadow: 0 16px 42px rgba(0,0,0,.48); }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      color: var(--ink);
+      background: #e5dfd5;
+      font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    #viewer { position: fixed; inset: 0; z-index: 0; }
+    #viewer canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
+    .game-header {
+      position: fixed;
+      z-index: 5;
+      inset: 18px 22px auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .brand-card, .reset-button, .hud-card, .tool-dock, .bottom-bar, .details-popover {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: 0 12px 36px rgba(55, 46, 34, .1);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .brand-card {
+      padding: 13px 17px 12px;
+      border-radius: 14px;
+      pointer-events: auto;
+    }
+    .brand-kicker, .section-kicker {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    .brand-card h1 {
+      margin: 4px 0 2px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 22px;
+      font-weight: 400;
+      letter-spacing: -.025em;
+    }
+    .brand-card p { margin: 0; color: #777169; font-size: 11px; }
+    .header-actions { display: flex; gap: 8px; pointer-events: auto; }
+    .reset-button, .icon-button {
+      min-height: 42px;
+      padding: 0 15px;
+      border-radius: 12px;
+      background: rgba(250, 248, 242, .88);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background .16s ease, transform .16s ease;
+    }
+    .reset-button:hover, .icon-button:hover { background: #fffdf8; }
+    .reset-button:active, .tool-btn:active { transform: scale(.97); }
+
+    .hud-card {
+      position: fixed;
+      z-index: 4;
+      top: 132px;
+      left: 22px;
+      width: 190px;
+      padding: 14px 15px;
+      border-radius: 13px;
+    }
+    .hud-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
+    .case-number { color: var(--accent); font-family: Georgia, serif; font-size: 12px; }
+    .metric { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 9px 0; font-size: 11px; }
+    .metric-label { color: #777169; }
+    .metric-value { color: #39342f; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+    .metric-value.warm { color: #a56d49; }
+    .progress-track { height: 3px; margin: -4px 0 11px; overflow: hidden; border-radius: 4px; background: rgba(55,49,42,.12); }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width .25s ease; }
+    .temperature-track { margin-top: -4px; margin-bottom: 9px; }
+    .microtrauma { color: #9e554d; }
+
+    .tool-dock {
+      position: fixed;
+      z-index: 5;
+      top: 84px;
+      right: 22px;
+      width: min(475px, 42vw);
+      max-height: calc(100vh - 220px);
+      padding: 13px;
+      overflow-y: auto;
+      border-radius: 16px;
+    }
+    .dock-header { display: flex; align-items: center; justify-content: space-between; margin: 0 1px 9px; }
+    .dock-header strong { font-family: Georgia, serif; font-size: 16px; font-weight: 400; }
+    .dock-header span { color: var(--muted); font-size: 10px; }
+    .tool-section + .tool-section { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(53,49,42,.1); }
+    .section-kicker { margin: 0 0 7px 2px; font-size: 8px; }
+    .tool-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+    .tool-btn {
+      min-width: 0;
+      min-height: 68px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 5px 3px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .tool-btn:hover { background: rgba(255,255,255,.55); }
+    .tool-btn.selected {
+      border-color: rgba(154, 104, 72, .46);
+      background: #fffdf8;
+      box-shadow: 0 3px 12px rgba(80, 57, 39, .08);
+    }
+    .tool-glyph {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(64,58,50,.13);
+      border-radius: 8px;
+      color: #655b50;
+      background: linear-gradient(145deg, #f8f6f0, #e8e2d8);
+      font-family: Georgia, serif;
+      font-size: 18px;
+      line-height: 1;
+    }
+    .tool-btn[data-tool="urea"] .tool-glyph,
+    .tool-btn[data-tool="emollient"] .tool-glyph { color: #9d774c; }
+    .tool-btn[data-tool="antiseptic"] .tool-glyph,
+    .tool-btn[data-tool="spray"] .tool-glyph { color: #6e9194; }
+    .tool-btn[data-tool="hemostatic"] .tool-glyph { color: #a35b58; }
+    .tool-name { max-width: 100%; color: #5c554d; font-size: 9px; line-height: 1.1; }
+
+    .details-row { display: flex; gap: 7px; margin-top: 9px; }
+    .details-popover {
+      min-width: 0;
+      flex: 1;
+      border-radius: 10px;
+      box-shadow: none;
+    }
+    .details-popover summary {
+      padding: 8px 10px;
+      color: #756d63;
+      font-size: 10px;
+      list-style: none;
+      cursor: pointer;
+    }
+    .details-popover summary::-webkit-details-marker { display: none; }
+    .details-content { display: grid; gap: 8px; padding: 0 10px 10px; }
+    .details-content label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #746d64; font-size: 10px; }
+    .details-content input[type="range"] { width: 55%; accent-color: var(--accent); }
+    .layer-option { justify-content: flex-start !important; }
+    .layer-option input { accent-color: var(--accent); }
+
+    .bottom-bar {
+      position: fixed;
+      z-index: 4;
+      right: 22px;
+      bottom: 18px;
+      left: 22px;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 8px 15px;
+      border-radius: 13px;
+    }
+    .bottom-caption { min-width: 0; }
+    .bottom-caption .section-kicker { margin: 0 0 4px; }
+    #eventLog { overflow: hidden; color: #5e5850; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .bottom-hint { display: flex; align-items: center; gap: 7px; color: #79736a; font-size: 10px; white-space: nowrap; }
+    .hint-dot { width: 7px; height: 7px; border-radius: 50%; background: #9d8064; }
+
+    @media (min-width: 1000px) {
+      .tool-dock { width: 455px; }
+      .hud-card { width: 205px; }
+    }
     @media (max-width: 700px) {
-      header.fixed { left: 8px !important; right: 8px !important; top: 8px !important; }
-      header.fixed > div:first-child { max-width: calc(100vw - 126px); }
-      header.fixed h1 { font-size: 11px; line-height: 1.2; }
-      header.fixed p { display: none; }
-      header.fixed button { width: 36px; height: 36px; overflow: hidden; color: transparent; }
-      aside.fixed { top: auto; bottom: 8px; left: 8px; width: calc(100vw - 16px); max-height: 38vh; }
-      aside.fixed:last-of-type { top: 58px; right: 8px; bottom: auto; left: auto; width: 150px; max-height: 180px; }
-      aside.fixed:last-of-type .space-y-2 { margin: 0; }
-      aside.fixed:last-of-type #eventLog { display: none; }
-      #toolGrid { grid-template-columns: repeat(3, 1fr); }
-      #reagentGrid { grid-template-columns: repeat(2, 1fr); }
-      #reagentGrid button { font-size: 10px; min-height: 42px; }
-      .w-72 { width: auto; }
+      .game-header { inset: max(10px, env(safe-area-inset-top)) 10px auto; }
+      .brand-card { padding: 9px 12px; border-radius: 12px; }
+      .brand-card h1 { font-size: 18px; }
+      .brand-card p { font-size: 9px; }
+      .brand-kicker { font-size: 7px; }
+      .reset-button { min-height: 38px; padding: 0 10px; font-size: 10px; }
+      .hud-card { top: 112px; left: 10px; width: 142px; padding: 10px; border-radius: 11px; }
+      .hud-heading { margin-bottom: 7px; }
+      .hud-heading strong { font-size: 12px; }
+      .case-number { font-size: 10px; }
+      .metric { margin: 6px 0; gap: 4px; font-size: 9px; }
+      .progress-track { margin-bottom: 8px; }
+      .tool-dock {
+        top: auto;
+        right: 8px;
+        bottom: calc(68px + env(safe-area-inset-bottom));
+        left: 8px;
+        width: auto;
+        max-height: 32vh;
+        padding: 9px;
+        border-radius: 14px;
+      }
+      .dock-header { margin-bottom: 4px; }
+      .dock-header strong { font-size: 14px; }
+      .dock-header span { font-size: 9px; }
+      .tool-section + .tool-section { margin-top: 5px; padding-top: 5px; }
+      .section-kicker { margin-bottom: 4px; font-size: 7px; }
+      .tool-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+      .tool-btn { min-height: 52px; gap: 2px; padding: 2px 1px; border-radius: 8px; }
+      .tool-glyph { width: 25px; height: 25px; border-radius: 6px; font-size: 15px; }
+      .tool-name { font-size: 7px; }
+      .details-row { margin-top: 5px; }
+      .details-popover summary { padding: 6px 8px; font-size: 9px; }
+      .bottom-bar {
+        right: 8px;
+        bottom: max(8px, env(safe-area-inset-bottom));
+        left: 8px;
+        min-height: 48px;
+        padding: 7px 10px;
+        border-radius: 11px;
+      }
+      #eventLog { max-width: 66vw; font-size: 9px; }
+      .bottom-hint { font-size: 8px; }
+    }
+    @media (max-width: 360px) {
+      .hud-card { top: 105px; width: 130px; }
+      .tool-name { font-size: 6px; }
+      .tool-dock { max-height: 34vh; }
     }
   </style>
 </head>
 <body>
   <div id="viewer"></div>
 
-  <header class="fixed top-3 left-3 right-3 z-20 pointer-events-none flex items-start justify-between gap-3">
-    <div class="pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-4 py-2.5 shadow-2xl">
-      <div class="flex items-center gap-2">
-        <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
-        <h1 class="text-sm sm:text-base font-semibold text-white">3D Подологический Симулятор (Физика + Препараты)</h1>
-      </div>
-      <p class="text-[11px] text-slate-400 mt-0.5">Снимайте гиперкератоз фрезой, смягчайте мочевиной, охлаждайте спреем и контролируйте глубину</p>
+  <header class="game-header">
+    <div class="brand-card">
+      <div class="brand-kicker">Кабинет подологии · Кейс 01</div>
+      <h1>Уход за стопой</h1>
+      <p>Пяточный гиперкератоз</p>
     </div>
-    <div class="pointer-events-auto flex items-center gap-2">
-      <button id="btnReset" class="bg-slate-900/85 hover:bg-slate-800 border border-slate-700/70 text-xs px-3 py-2 rounded-xl">Сбросить кейс</button>
+    <div class="header-actions">
+      <button id="btnReset" class="reset-button" type="button">Начать заново</button>
     </div>
   </header>
 
-  <aside class="fixed top-20 left-3 z-20 w-72 max-h-[calc(100vh-100px)] bg-slate-900/88 backdrop-blur-md border border-slate-700/70 rounded-2xl shadow-2xl p-4 space-y-3 overflow-y-auto scroll-thin">
-    <div>
-      <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1.5">Инструменты</div>
-      <div class="grid grid-cols-2 gap-1.5" id="toolGrid">
-        <button data-tool="bur" class="tool-btn py-2 px-2 rounded-lg text-xs font-medium bg-sky-500/20 border border-sky-400 text-sky-200">Фреза (ТВС)</button>
-        <button data-tool="disk" class="tool-btn py-2 px-2 rounded-lg text-xs font-medium bg-slate-950 border border-slate-700 text-slate-300">Алмазный диск</button>
-        <button data-tool="curette" class="tool-btn py-2 px-2 rounded-lg text-xs font-medium bg-slate-950 border border-slate-700 text-slate-300">Кюретка</button>
-        <button data-tool="scalpel" class="tool-btn py-2 px-2 rounded-lg text-xs font-medium bg-slate-950 border border-slate-700 text-slate-300">Скальпель №15</button>
-        <button data-tool="nippers" class="tool-btn py-2 px-2 rounded-lg text-xs font-medium bg-slate-950 border border-slate-700 text-slate-300 col-span-2">Кусачки для ногтей</button>
-      </div>
+  <aside class="hud-card" aria-label="Состояние стопы">
+    <div class="hud-heading">
+      <strong class="section-kicker">Состояние кожи</strong>
+      <span class="case-number">01 / 01</span>
     </div>
-
-    <div>
-      <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1.5">Препараты и растворы</div>
-      <div class="grid grid-cols-1 gap-1.5" id="reagentGrid">
-        <button data-tool="urea" class="tool-btn py-1.5 px-2.5 rounded-lg text-xs text-left bg-slate-950 border border-slate-700 text-amber-200">Кератолитик (Мочевина 20%)</button>
-        <button data-tool="antiseptic" class="tool-btn py-1.5 px-2.5 rounded-lg text-xs text-left bg-slate-950 border border-slate-700 text-cyan-200">Антисептик (Октенисепт / Хлоргексидин)</button>
-        <button data-tool="hemostatic" class="tool-btn py-1.5 px-2.5 rounded-lg text-xs text-left bg-slate-950 border border-slate-700 text-rose-200">Гемостатик (Алюмохлорид)</button>
-        <button data-tool="emollient" class="tool-btn py-1.5 px-2.5 rounded-lg text-xs text-left bg-slate-950 border border-slate-700 text-emerald-200">Эмолент / Регенерирующий бальзам</button>
-        <button data-tool="spray" class="tool-btn py-1.5 px-2.5 rounded-lg text-xs text-left bg-slate-950 border border-slate-700 text-blue-200">Охлаждающий спрей / Вода</button>
-      </div>
+    <div class="metric">
+      <span class="metric-label">Обработано</span>
+      <span id="statRemoved" class="metric-value">0%</span>
     </div>
-
-    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
-      <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Анатомические слои</div>
-      <label class="layer-option"><input type="checkbox" data-layer="epidermis" checked /> Кожа</label>
-      <label class="layer-option"><input type="checkbox" data-layer="dermis" /> Дерма</label>
-      <label class="layer-option"><input type="checkbox" data-layer="subcutis" /> Подкожная клетчатка</label>
-      <label class="layer-option"><input type="checkbox" data-layer="muscles" /> Мышцы и сухожилия</label>
-      <label class="layer-option"><input type="checkbox" data-layer="bones" /> Кости</label>
+    <div class="progress-track"><div id="barRemoved" class="progress-fill"></div></div>
+    <div class="metric">
+      <span class="metric-label">Температура</span>
+      <span id="statTemp" class="metric-value">34.0 °C</span>
     </div>
-
-    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
-      <div class="flex justify-between text-[11px]">
-        <span class="text-slate-300">Обороты микромотора</span>
-        <span id="rpmVal" class="font-mono text-sky-300">20 000 об/мин</span>
-      </div>
-      <input id="rpmSlider" type="range" min="5000" max="40000" step="1000" value="20000" class="w-full accent-sky-400" />
-      <div class="flex justify-between text-[11px]">
-        <span class="text-slate-300">Сила нажима (H)</span>
-        <span id="pressureVal" class="font-mono text-amber-300">1.5 Н</span>
-      </div>
-      <input id="pressureSlider" type="range" min="0.2" max="4.0" step="0.1" value="1.5" class="w-full accent-amber-400" />
+    <div class="progress-track temperature-track"><div id="barTemp" class="progress-fill" style="width:15%"></div></div>
+    <div class="metric">
+      <span class="metric-label">Увлажнение</span>
+      <span id="statHydration" class="metric-value warm">12%</span>
     </div>
-
-    <div class="text-[11px] text-slate-400 leading-relaxed bg-slate-950/50 border border-slate-800 rounded-xl p-2.5">
-      <b class="text-slate-200">Управление:</b><br/>
-      • Зажмите <b>ЛКМ</b> на коже — работа инструментом.<br/>
-      • Зажмите <b>ПКМ</b> (или Alt+ЛКМ) — вращение камеры.<br/>
-      • Следите за температурой и не пробивайте дерму.
+    <div class="metric">
+      <span class="metric-label">Микротравмы</span>
+      <span id="statBleed" class="metric-value microtrauma">0</span>
+    </div>
+    <div class="metric">
+      <span class="metric-label">Стерильность</span>
+      <span id="statAseptic" class="metric-value">60%</span>
     </div>
   </aside>
 
-  <aside class="fixed top-20 right-3 z-20 w-72 bg-slate-900/88 backdrop-blur-md border border-slate-700/70 rounded-2xl shadow-2xl p-4 space-y-3">
-    <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Телеметрия тканей</div>
-    <div class="space-y-2 text-xs">
-      <div class="flex justify-between">
-        <span class="text-slate-300">Снято гиперкератоза</span>
-        <span id="statRemoved" class="font-mono text-emerald-400">0%</span>
-      </div>
-      <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-        <div id="barRemoved" class="h-full bg-emerald-400 transition-all" style="width:0%"></div>
-      </div>
-
-      <div class="flex justify-between pt-1">
-        <span class="text-slate-300">Температура кожи</span>
-        <span id="statTemp" class="font-mono text-sky-300">34.0 °C</span>
-      </div>
-      <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-        <div id="barTemp" class="h-full bg-sky-400 transition-all" style="width:15%"></div>
-      </div>
-
-      <div class="flex justify-between pt-1">
-        <span class="text-slate-300">Увлажнение (кератолиз)</span>
-        <span id="statHydration" class="font-mono text-amber-300">12%</span>
-      </div>
-      <div class="flex justify-between pt-1">
-        <span class="text-slate-300">Микротравмы (дерма)</span>
-        <span id="statBleed" class="font-mono text-rose-400">0</span>
-      </div>
-      <div class="flex justify-between pt-1">
-        <span class="text-slate-300">Стерильность зоны</span>
-        <span id="statAseptic" class="font-mono text-cyan-300">60%</span>
-      </div>
+  <aside class="tool-dock" aria-label="Палитра инструментов">
+    <div class="dock-header">
+      <strong>Инструменты</strong>
+      <span>Выберите и проведите по коже</span>
     </div>
-    <div id="eventLog" class="text-[11px] bg-slate-950/70 border border-slate-800 rounded-lg p-2 text-slate-300 min-h-[44px]">
-      Готово к работе. Рекомендуется начать с антисептика или кератолитика.
+    <section class="tool-section">
+      <div class="section-kicker">Аппаратная обработка</div>
+      <div class="tool-grid" id="toolGrid">
+        <button data-tool="bur" class="tool-btn selected" type="button" aria-pressed="true" aria-label="Фреза твердосплавная">
+          <span class="tool-glyph" aria-hidden="true">✳</span><span class="tool-name">Фреза</span>
+        </button>
+        <button data-tool="disk" class="tool-btn" type="button" aria-pressed="false" aria-label="Алмазный диск">
+          <span class="tool-glyph" aria-hidden="true">◉</span><span class="tool-name">Алмазный диск</span>
+        </button>
+        <button data-tool="curette" class="tool-btn" type="button" aria-pressed="false" aria-label="Кюретка">
+          <span class="tool-glyph" aria-hidden="true">⌒</span><span class="tool-name">Кюретка</span>
+        </button>
+        <button data-tool="scalpel" class="tool-btn" type="button" aria-pressed="false" aria-label="Скальпель номер 15">
+          <span class="tool-glyph" aria-hidden="true">／</span><span class="tool-name">Скальпель</span>
+        </button>
+        <button data-tool="nippers" class="tool-btn" type="button" aria-pressed="false" aria-label="Кусачки для ногтей">
+          <span class="tool-glyph" aria-hidden="true">⋈</span><span class="tool-name">Кусачки</span>
+        </button>
+      </div>
+    </section>
+    <section class="tool-section">
+      <div class="section-kicker">Средства и уход</div>
+      <div class="tool-grid" id="reagentGrid">
+        <button data-tool="urea" class="tool-btn" type="button" aria-pressed="false" aria-label="Кератолитик, мочевина 20%">
+          <span class="tool-glyph" aria-hidden="true">◌</span><span class="tool-name">Кератолитик</span>
+        </button>
+        <button data-tool="antiseptic" class="tool-btn" type="button" aria-pressed="false" aria-label="Антисептик">
+          <span class="tool-glyph" aria-hidden="true">✧</span><span class="tool-name">Антисептик</span>
+        </button>
+        <button data-tool="hemostatic" class="tool-btn" type="button" aria-pressed="false" aria-label="Гемостатик">
+          <span class="tool-glyph" aria-hidden="true">✚</span><span class="tool-name">Гемостатик</span>
+        </button>
+        <button data-tool="emollient" class="tool-btn" type="button" aria-pressed="false" aria-label="Эмолент">
+          <span class="tool-glyph" aria-hidden="true">◍</span><span class="tool-name">Эмолент</span>
+        </button>
+        <button data-tool="spray" class="tool-btn" type="button" aria-pressed="false" aria-label="Охлаждающий спрей">
+          <span class="tool-glyph" aria-hidden="true">❄</span><span class="tool-name">Спрей</span>
+        </button>
+      </div>
+    </section>
+    <div class="details-row">
+      <details class="details-popover">
+        <summary>Настройки аппарата</summary>
+        <div class="details-content">
+          <label>Обороты <span id="rpmVal">20 000 об/мин</span></label>
+          <input id="rpmSlider" type="range" min="5000" max="40000" step="1000" value="20000" />
+          <label>Сила нажима <span id="pressureVal">1.5 Н</span></label>
+          <input id="pressureSlider" type="range" min="0.2" max="4.0" step="0.1" value="1.5" />
+        </div>
+      </details>
+      <details class="details-popover">
+        <summary>Слои стопы</summary>
+        <div class="details-content">
+          <label class="layer-option"><input type="checkbox" data-layer="epidermis" checked /> Кожа</label>
+          <label class="layer-option"><input type="checkbox" data-layer="dermis" /> Дерма</label>
+          <label class="layer-option"><input type="checkbox" data-layer="subcutis" /> Клетчатка</label>
+          <label class="layer-option"><input type="checkbox" data-layer="muscles" /> Мышцы</label>
+          <label class="layer-option"><input type="checkbox" data-layer="bones" /> Кости</label>
+        </div>
+      </details>
     </div>
   </aside>
+
+  <footer class="bottom-bar">
+    <div class="bottom-caption">
+      <div class="section-kicker">Сеанс ухода</div>
+      <div id="eventLog">Зажмите и проведите инструментом по проблемной зоне</div>
+    </div>
+    <div class="bottom-hint"><span class="hint-dot"></span><span>Движение по коже</span></div>
+  </footer>
 
   <script type="importmap">
     {
@@ -200,16 +389,16 @@
 
     const container = document.getElementById('viewer');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b0f17);
+    scene.background = new THREE.Color(0xe5dfd5);
 
     const camera = new THREE.PerspectiveCamera(innerWidth < 700 ? 60 : 40, innerWidth / innerHeight, 0.05, 50);
-    camera.position.set(0, innerWidth < 700 ? 3.8 : 3.6, innerWidth < 700 ? 8.4 : 3.8);
+    camera.position.set(0, innerWidth < 700 ? 2.8 : 3.0, innerWidth < 700 ? 7.8 : 7.5);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(innerWidth, innerHeight);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.12;
     container.appendChild(renderer.domElement);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -222,6 +411,10 @@
     const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.5);
     keyLight.position.set(3, 6, 4);
     scene.add(keyLight);
+    scene.add(new THREE.HemisphereLight(0xfff4e8, 0x8b7b6c, 1.35));
+    const fillLight = new THREE.DirectionalLight(0xffead8, 0.65);
+    fillLight.position.set(-4, 2, -3);
+    scene.add(fillLight);
 
     const tissueMeshes = [];
     const anatomyGroups = {
@@ -250,6 +443,69 @@
     let initialCallusSum = 0;
     const initialHydration = 0.12;
 
+    function createSkinTextures() {
+      const size = 512;
+      const colorCanvas = document.createElement('canvas');
+      const bumpCanvas = document.createElement('canvas');
+      colorCanvas.width = colorCanvas.height = size;
+      bumpCanvas.width = bumpCanvas.height = size;
+      const colorContext = colorCanvas.getContext('2d');
+      const bumpContext = bumpCanvas.getContext('2d');
+      colorContext.fillStyle = '#ffffff';
+      colorContext.fillRect(0, 0, size, size);
+      bumpContext.fillStyle = '#808080';
+      bumpContext.fillRect(0, 0, size, size);
+
+      let seed = 19371;
+      const random = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+
+      for (let i = 0; i < 1800; i++) {
+        const x = random() * size;
+        const y = random() * size;
+        const radius = 0.45 + random() * 1.6;
+        const alpha = 0.025 + random() * 0.075;
+        colorContext.fillStyle = `rgba(92, 54, 37, ${alpha})`;
+        colorContext.beginPath();
+        colorContext.arc(x, y, radius, 0, Math.PI * 2);
+        colorContext.fill();
+
+        bumpContext.fillStyle = `rgba(42, 42, 42, ${0.08 + random() * 0.18})`;
+        bumpContext.beginPath();
+        bumpContext.arc(x, y, radius, 0, Math.PI * 2);
+        bumpContext.fill();
+        bumpContext.fillStyle = 'rgba(220, 220, 220, 0.13)';
+        bumpContext.beginPath();
+        bumpContext.arc(x - radius * 0.35, y - radius * 0.35, radius * 0.45, 0, Math.PI * 2);
+        bumpContext.fill();
+      }
+
+      for (let i = 0; i < 130; i++) {
+        const x = random() * size;
+        const y = random() * size;
+        const length = 2 + random() * 9;
+        colorContext.strokeStyle = `rgba(111, 73, 52, ${0.018 + random() * 0.035})`;
+        colorContext.lineWidth = 0.45 + random() * 0.55;
+        colorContext.beginPath();
+        colorContext.moveTo(x, y);
+        colorContext.quadraticCurveTo(x + length * 0.3, y - 1.5, x + length, y + random() * 2);
+        colorContext.stroke();
+      }
+
+      const colorTexture = new THREE.CanvasTexture(colorCanvas);
+      colorTexture.colorSpace = THREE.SRGBColorSpace;
+      colorTexture.wrapS = colorTexture.wrapT = THREE.RepeatWrapping;
+      colorTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      const bumpTexture = new THREE.CanvasTexture(bumpCanvas);
+      bumpTexture.wrapS = bumpTexture.wrapT = THREE.RepeatWrapping;
+      bumpTexture.anisotropy = colorTexture.anisotropy;
+      return { colorTexture, bumpTexture };
+    }
+
+    const skinTextures = createSkinTextures();
+
     function initializeTissueMesh(mesh) {
       const geometry = mesh.geometry;
       const position = geometry.attributes.position;
@@ -277,6 +533,10 @@
       const originalMaterial = mesh.material;
       const material = originalMaterial.clone();
       material.vertexColors = true;
+      material.map = skinTextures.colorTexture;
+      material.bumpMap = skinTextures.bumpTexture;
+      material.bumpScale = 0.018;
+      material.roughness = Math.max(material.roughness, 0.76);
       material.needsUpdate = true;
       mesh.material = material;
 
@@ -505,7 +765,7 @@
       const tempPct = Math.min(100, Math.max(0, ((skinTemp - 32) / 22) * 100));
       const barTemp = document.getElementById('barTemp');
       barTemp.style.width = `${tempPct}%`;
-      barTemp.className = `h-full transition-all ${skinTemp > 42 ? 'bg-rose-500' : skinTemp > 38 ? 'bg-amber-400' : 'bg-sky-400'}`;
+      barTemp.style.background = skinTemp > 42 ? '#a85648' : skinTemp > 38 ? '#b79048' : '#829b96';
 
       const avgHyd = tissueVertexCount ? Math.round((hydrationTotal / tissueVertexCount) * 100) : 0;
       document.getElementById('statHydration').textContent = `${avgHyd}%`;
@@ -518,13 +778,13 @@
     document.querySelectorAll('.tool-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tool-btn').forEach(b => {
-          b.classList.remove('bg-sky-500/20', 'border-sky-400', 'text-sky-200');
-          b.classList.add('bg-slate-950', 'border-slate-700');
+          b.classList.remove('selected');
+          b.setAttribute('aria-pressed', 'false');
         });
-        btn.classList.add('bg-sky-500/20', 'border-sky-400', 'text-sky-200');
-        btn.classList.remove('bg-slate-950', 'border-slate-700');
+        btn.classList.add('selected');
+        btn.setAttribute('aria-pressed', 'true');
         activeTool = btn.dataset.tool;
-        log(`Выбран: ${btn.textContent}`);
+        log(`Выбран инструмент: ${btn.getAttribute('aria-label') || btn.textContent.trim()}`);
       });
     });
 
@@ -566,7 +826,7 @@
     window.addEventListener('resize', () => {
       camera.aspect = innerWidth / innerHeight;
       camera.fov = innerWidth < 700 ? 60 : 40;
-      camera.position.set(0, innerWidth < 700 ? 3.8 : 3.6, innerWidth < 700 ? 8.4 : 3.8);
+      camera.position.set(0, innerWidth < 700 ? 2.8 : 3.0, innerWidth < 700 ? 7.8 : 7.5);
       camera.updateProjectionMatrix();
       renderer.setSize(innerWidth, innerHeight);
     });
