@@ -1,0 +1,24 @@
+{
+  "name": "rough-feet",
+  "version": "1.0.0",
+  "description": "Мобильная браузерная мини-игра об уходе за стопой.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aregalik/Rough-feet.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/aregalik/Rough-feet/issues"
+  },
+  "homepage": "https://github.com/aregalik/Rough-feet#readme",
+  "dependencies": {
+    "three": "0.165.0"
+  }
+}

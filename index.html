@@ -1,138 +1,508 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#dce6dc" />
-    <title>Стопа — клиника ухода</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2232%22 fill=%22%2358705d%22/><text x=%2232%22 y=%2244%22 text-anchor=%22middle%22 font-size=%2236%22 fill=%22white%22 font-family=%22serif%22>S</text></svg>" />
-    <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body>
-    <main class="game-shell">
-      <header class="topbar">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">S</span>
-          <div>
-            <strong>Стопа</strong>
-            <span>Клиника ухода</span>
-          </div>
-        </div>
-        <button class="icon-button" id="reset-button" type="button" aria-label="Начать заново">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20 11a8 8 0 1 0-2.34 5.66M20 11V5m0 6h-6" />
-          </svg>
-        </button>
-      </header>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Подологический Симулятор — Инструменты, Физика и Препараты</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #0b0f17; color: #e2e8f0;
+    }
+    #viewer { position: fixed; inset: 0; z-index: 1; }
+    .scroll-thin::-webkit-scrollbar { width: 5px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
 
-      <section class="patient-panel" aria-label="Пациент">
-        <div>
-          <span class="eyebrow">Кабинет 2</span>
-          <h1>Уход за стопой</h1>
-        </div>
-        <div class="progress-card">
-          <span id="progress-label">0%</span>
-          <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-        </div>
-      </section>
+    .fixed { position: fixed; }
+    .top-3 { top: 12px; } .top-20 { top: 80px; }
+    .left-3 { left: 12px; } .right-3 { right: 12px; }
+    .z-20 { z-index: 20; }
+    .pointer-events-none { pointer-events: none; } .pointer-events-auto { pointer-events: auto; }
+    .flex { display: flex; } .grid { display: grid; }
+    .items-start { align-items: flex-start; } .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-1-5 { gap: 6px; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; }
+    .grid-cols-1 { grid-template-columns: 1fr; } .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .w-72 { width: 288px; } .w-full { width: 100%; } .h-2 { height: 8px; } .h-2-5 { height: 10px; }
+    .h-1-5 { height: 6px; } .min-h-\\[44px\\] { min-height: 44px; }
+    .rounded-full { border-radius: 9999px; } .rounded-lg { border-radius: 8px; } .rounded-xl { border-radius: 12px; } .rounded-2xl { border-radius: 16px; }
+    .border { border: 1px solid; } .border-slate-700\\/70 { border-color: rgba(51,65,85,.7); } .border-slate-800 { border-color: #1e293b; }
+    .bg-slate-900\\/85 { background: rgba(15,23,42,.85); } .bg-slate-950 { background: #020617; } .bg-slate-950\\/70 { background: rgba(2,6,23,.7); }
+    .bg-slate-950\\/50 { background: rgba(2,6,23,.5); } .bg-slate-800 { background: #1e293b; } .bg-sky-400 { background: #38bdf8; }
+    .bg-sky-500\\/20 { background: rgba(14,165,233,.2); } .bg-emerald-400 { background: #34d399; } .bg-cyan-400 { background: #22d3ee; }
+    .bg-rose-500 { background: #f43f5e; } .bg-amber-400 { background: #fbbf24; }
+    .border-sky-400 { border-color: #38bdf8; } .text-sky-200 { color: #bae6fd; } .text-sky-300 { color: #7dd3fc; }
+    .text-sky-400 { color: #38bdf8; } .text-slate-100 { color: #f1f5f9; } .text-slate-200 { color: #e2e8f0; }
+    .text-slate-300 { color: #cbd5e1; } .text-slate-400 { color: #94a3b8; } .text-white { color: #fff; }
+    .text-emerald-400 { color: #34d399; } .text-amber-300 { color: #fcd34d; } .text-amber-200 { color: #fde68a; }
+    .text-cyan-300 { color: #67e8f9; } .text-cyan-200 { color: #a5f3fc; } .text-rose-400 { color: #fb7185; } .text-rose-200 { color: #fecdd3; }
+    .text-emerald-200 { color: #a7f3d0; } .text-blue-200 { color: #bfdbfe; }
+    .text-xs { font-size: 12px; } .text-sm { font-size: 14px; } .text-base { font-size: 16px; } .text-\\[10px\\] { font-size: 10px; } .text-\\[11px\\] { font-size: 11px; }
+    .font-medium { font-weight: 500; } .font-semibold { font-weight: 600; } .font-mono { font-family: ui-monospace, monospace; }
+    .uppercase { text-transform: uppercase; } .tracking-wider { letter-spacing: .08em; }
+    .leading-relaxed { line-height: 1.625; }
+    .px-2 { padding-left: 8px; padding-right: 8px; } .px-2-5 { padding-left: 10px; padding-right: 10px; } .px-3 { padding-left: 12px; padding-right: 12px; } .px-4 { padding-left: 16px; padding-right: 16px; }
+    .py-1 { padding-top: 4px; padding-bottom: 4px; } .py-1-5 { padding-top: 6px; padding-bottom: 6px; } .py-2 { padding-top: 8px; padding-bottom: 8px; } .py-2-5 { padding-top: 10px; padding-bottom: 10px; }
+    .p-2 { padding: 8px; } .p-2-5 { padding: 10px; } .p-3 { padding: 12px; } .p-4 { padding: 16px; }
+    .mt-0-5 { margin-top: 2px; } .mb-1 { margin-bottom: 4px; } .mb-1-5 { margin-bottom: 6px; } .pt-1 { padding-top: 4px; }
+    .space-y-1-5 > * + * { margin-top: 6px; } .space-y-2 > * + * { margin-top: 8px; } .space-y-3 > * + * { margin-top: 12px; }
+    .overflow-hidden { overflow: hidden; } .overflow-y-auto { overflow-y: auto; }
+    .shadow-2xl { box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+    .backdrop-blur-md { backdrop-filter: blur(12px); }
+    .accent-sky-400 { accent-color: #38bdf8; } .accent-amber-400 { accent-color: #fbbf24; }
+    .col-span-2 { grid-column: span 2; } .transition-all { transition: all .2s ease; }
+    .hidden { display: none; }
+    button, select, input { font: inherit; }
+    button { cursor: pointer; }
+    .tool-btn { min-height: 38px; text-align: left; }
+    aside { box-shadow: 0 16px 42px rgba(0,0,0,.48); }
 
-      <section class="treatment-table" aria-label="Рабочая зона">
-        <div class="table-grid" aria-hidden="true"></div>
+    @media (max-width: 700px) {
+      header.fixed { left: 8px !important; right: 8px !important; top: 8px !important; }
+      header.fixed > div:first-child { max-width: calc(100vw - 126px); }
+      header.fixed h1 { font-size: 11px; line-height: 1.2; }
+      header.fixed p { display: none; }
+      header.fixed button { width: 36px; height: 36px; overflow: hidden; color: transparent; }
+      aside.fixed { top: auto; bottom: 8px; left: 8px; width: calc(100vw - 16px); max-height: 38vh; }
+      aside.fixed:last-of-type { top: 58px; right: 8px; bottom: auto; left: auto; width: 150px; max-height: 180px; }
+      aside.fixed:last-of-type .space-y-2 { margin: 0; }
+      aside.fixed:last-of-type #eventLog { display: none; }
+      #toolGrid { grid-template-columns: repeat(3, 1fr); }
+      #reagentGrid { grid-template-columns: repeat(2, 1fr); }
+      #reagentGrid button { font-size: 10px; min-height: 42px; }
+      .w-72 { width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div id="viewer"></div>
 
-        <div class="instruction" id="instruction">
-          <span class="instruction-dot"></span>
-          <span id="instruction-text">Выберите инструмент</span>
-        </div>
+  <header class="fixed top-3 left-3 right-3 z-20 pointer-events-none flex items-start justify-between gap-3">
+    <div class="pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-4 py-2.5 shadow-2xl">
+      <div class="flex items-center gap-2">
+        <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+        <h1 class="text-sm sm:text-base font-semibold text-white">3D Подологический Симулятор (Физика + Препараты)</h1>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-0.5">Снимайте гиперкератоз фрезой, смягчайте мочевиной, охлаждайте спреем и контролируйте глубину</p>
+    </div>
+    <div class="pointer-events-auto flex items-center gap-2">
+      <button id="btnReset" class="bg-slate-900/85 hover:bg-slate-800 border border-slate-700/70 text-xs px-3 py-2 rounded-xl">Сбросить кейс</button>
+    </div>
+  </header>
 
-        <div class="foot-wrap" id="foot-wrap">
-          <svg class="foot" id="foot" viewBox="0 0 520 430" role="img" aria-label="Правая стопа">
-            <defs>
-              <linearGradient id="skinGradient" x1="0" y1="0" x2="0.9" y2="1">
-                <stop offset="0" stop-color="#f3c7a8" />
-                <stop offset="0.55" stop-color="#dfaa86" />
-                <stop offset="1" stop-color="#c88e69" />
-              </linearGradient>
-              <radialGradient id="heelShade" cx="50%" cy="48%" r="55%">
-                <stop offset="0" stop-color="#a86f55" stop-opacity=".18" />
-                <stop offset="1" stop-color="#7e4f3d" stop-opacity=".42" />
-              </radialGradient>
-              <filter id="skinShadow" x="-20%" y="-20%" width="140%" height="140%">
-                <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#46604e" flood-opacity=".24" />
-              </filter>
-              <filter id="softNoise">
-                <feTurbulence baseFrequency=".8" numOctaves="2" seed="8" type="fractalNoise" result="noise" />
-                <feComposite in="noise" in2="SourceGraphic" operator="in" result="texture" />
-                <feBlend in="SourceGraphic" in2="texture" mode="soft-light" />
-              </filter>
-              <clipPath id="footClip">
-                <path d="M126 390C91 373 75 344 83 315c8-28 31-54 54-77 23-24 42-59 48-102 5-38 27-74 63-89 39-16 80-7 103 24 20 27 16 60 12 91-4 37 3 70 24 102 14 21 41 40 67 64 18 16 22 42 10 61-16 25-52 27-83 17-31-10-59-8-87 9-39 24-117 31-168-15Z" />
-              </clipPath>
-            </defs>
+  <aside class="fixed top-20 left-3 z-20 w-72 max-h-[calc(100vh-100px)] bg-slate-900/88 backdrop-blur-md border border-slate-700/70 rounded-2xl shadow-2xl p-4 space-y-3 overflow-y-auto scroll-thin">
+    <div>
+      <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1.5">Инструменты</div>
+      <div class="grid grid-cols-2 gap-1.5" id="toolGrid">
+        <button data-tool="bur" class="tool-btn py-2 px-2 rounded-lg text-xs font-medium bg-sky-500/20 border border-sky-400 text-sky-200">Фреза (ТВС)</button>
+        <button data-tool="disk" class="tool-btn py-2 px-2 rounded-lg text-xs font-medium bg-slate-950 border border-slate-700 text-slate-300">Алмазный диск</button>
+        <button data-tool="curette" class="tool-btn py-2 px-2 rounded-lg text-xs font-medium bg-slate-950 border border-slate-700 text-slate-300">Кюретка</button>
+        <button data-tool="scalpel" class="tool-btn py-2 px-2 rounded-lg text-xs font-medium bg-slate-950 border border-slate-700 text-slate-300">Скальпель №15</button>
+        <button data-tool="nippers" class="tool-btn py-2 px-2 rounded-lg text-xs font-medium bg-slate-950 border border-slate-700 text-slate-300 col-span-2">Кусачки для ногтей</button>
+      </div>
+    </div>
 
-            <g filter="url(#skinShadow)">
-              <path class="foot-shadow" d="M126 394C91 377 75 348 83 319c8-28 31-54 54-77 23-24 42-59 48-102 5-38 27-74 63-89 39-16 80-7 103 24 20 27 16 60 12 91-4 37 3 70 24 102 14 21 41 40 67 64 18 16 22 42 10 61-16 25-52 27-83 17-31-10-59-8-87 9-39 24-117 31-168-25Z" />
-              <path class="foot-base" d="M126 390C91 373 75 344 83 315c8-28 31-54 54-77 23-24 42-59 48-102 5-38 27-74 63-89 39-16 80-7 103 24 20 27 16 60 12 91-4 37 3 70 24 102 14 21 41 40 67 64 18 16 22 42 10 61-16 25-52 27-83 17-31-10-59-8-87 9-39 24-117 31-168-15Z" fill="url(#skinGradient)" />
-              <path d="M126 390C91 373 75 344 83 315c8-28 31-54 54-77 23-24 42-59 48-102 5-38 27-74 63-89 39-16 80-7 103 24 20 27 16 60 12 91-4 37 3 70 24 102 14 21 41 40 67 64 18 16 22 42 10 61-16 25-52 27-83 17-31-10-59-8-87 9-39 24-117 31-168-15Z" fill="url(#heelShade)" opacity=".22" clip-path="url(#footClip)" />
-              <g clip-path="url(#footClip)" opacity=".28" class="skin-details">
-                <circle cx="219" cy="225" r="1.2" /><circle cx="247" cy="238" r="1" /><circle cx="198" cy="264" r="1" />
-                <circle cx="279" cy="274" r="1.2" /><circle cx="308" cy="251" r="1" /><circle cx="223" cy="306" r="1.2" />
-                <circle cx="346" cy="322" r="1" /><circle cx="180" cy="348" r="1.2" /><circle cx="270" cy="354" r="1" />
-                <circle cx="198" cy="193" r="1" /><circle cx="332" cy="207" r="1.2" /><circle cx="366" cy="284" r="1" />
-                <path d="M159 299c18 14 27 35 25 58M246 180c17 14 27 32 27 52M290 129c15 12 25 29 27 48" />
-              </g>
-            </g>
+    <div>
+      <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1.5">Препараты и растворы</div>
+      <div class="grid grid-cols-1 gap-1.5" id="reagentGrid">
+        <button data-tool="urea" class="tool-btn py-1.5 px-2.5 rounded-lg text-xs text-left bg-slate-950 border border-slate-700 text-amber-200">Кератолитик (Мочевина 20%)</button>
+        <button data-tool="antiseptic" class="tool-btn py-1.5 px-2.5 rounded-lg text-xs text-left bg-slate-950 border border-slate-700 text-cyan-200">Антисептик (Октенисепт / Хлоргексидин)</button>
+        <button data-tool="hemostatic" class="tool-btn py-1.5 px-2.5 rounded-lg text-xs text-left bg-slate-950 border border-slate-700 text-rose-200">Гемостатик (Алюмохлорид)</button>
+        <button data-tool="emollient" class="tool-btn py-1.5 px-2.5 rounded-lg text-xs text-left bg-slate-950 border border-slate-700 text-emerald-200">Эмолент / Регенерирующий бальзам</button>
+        <button data-tool="spray" class="tool-btn py-1.5 px-2.5 rounded-lg text-xs text-left bg-slate-950 border border-slate-700 text-blue-200">Охлаждающий спрей / Вода</button>
+      </div>
+    </div>
 
-            <g class="lesions" aria-label="Зоны ухода">
-              <g class="callus" data-progress="0" data-name="большой палец" transform="translate(194 105)">
-                <ellipse rx="36" ry="24" />
-                <ellipse class="callus-core" rx="20" ry="12" />
-              </g>
-              <g class="callus" data-progress="0" data-name="подушка стопы" transform="translate(284 226)">
-                <ellipse rx="42" ry="31" />
-                <ellipse class="callus-core" rx="24" ry="16" />
-              </g>
-              <g class="callus" data-progress="0" data-name="пяточная зона" transform="translate(137 338)">
-                <ellipse rx="38" ry="29" />
-                <ellipse class="callus-core" rx="21" ry="15" />
-              </g>
-              <g class="callus small" data-progress="0" data-name="мизинец" transform="translate(402 338)">
-                <ellipse rx="27" ry="21" />
-                <ellipse class="callus-core" rx="13" ry="10" />
-              </g>
-            </g>
-          </svg>
-        </div>
-      </section>
+    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
+      <div class="flex justify-between text-[11px]">
+        <span class="text-slate-300">Обороты микромотора</span>
+        <span id="rpmVal" class="font-mono text-sky-300">20 000 об/мин</span>
+      </div>
+      <input id="rpmSlider" type="range" min="5000" max="40000" step="1000" value="20000" class="w-full accent-sky-400" />
+      <div class="flex justify-between text-[11px]">
+        <span class="text-slate-300">Сила нажима (H)</span>
+        <span id="pressureVal" class="font-mono text-amber-300">1.5 Н</span>
+      </div>
+      <input id="pressureSlider" type="range" min="0.2" max="4.0" step="0.1" value="1.5" class="w-full accent-amber-400" />
+    </div>
 
-      <section class="tool-panel" aria-label="Инструменты">
-        <div class="tool-heading">
-          <span>Инструменты</span>
-          <span id="tool-tip">Выберите для работы</span>
-        </div>
-        <div class="tools">
-          <button class="tool active" type="button" data-tool="brush" aria-pressed="true">
-            <span class="tool-icon brush-icon" aria-hidden="true">
-              <span></span>
-            </span>
-            <span><strong>Фреза</strong><small>Твердосплавная</small></span>
-          </button>
-          <button class="tool" type="button" data-tool="rasp" aria-pressed="false">
-            <span class="tool-icon rasp-icon" aria-hidden="true">
-              <span></span>
-            </span>
-            <span><strong>Алмазный диск</strong><small>Точная обработка</small></span>
-          </button>
-          <button class="tool" type="button" data-tool="cream" aria-pressed="false">
-            <span class="tool-icon cream-icon" aria-hidden="true">
-              <span></span>
-            </span>
-            <span><strong>Кюретка</strong><small>Финишная очистка</small></span>
-          </button>
-        </div>
-      </section>
-    </main>
+    <div class="text-[11px] text-slate-400 leading-relaxed bg-slate-950/50 border border-slate-800 rounded-xl p-2.5">
+      <b class="text-slate-200">Управление:</b><br/>
+      • Зажмите <b>ЛКМ</b> на коже — работа инструментом.<br/>
+      • Зажмите <b>ПКМ</b> (или Alt+ЛКМ) — вращение камеры.<br/>
+      • Следите за температурой и не пробивайте дерму.
+    </div>
+  </aside>
 
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="script.js"></script>
-  </body>
+  <aside class="fixed top-20 right-3 z-20 w-72 bg-slate-900/88 backdrop-blur-md border border-slate-700/70 rounded-2xl shadow-2xl p-4 space-y-3">
+    <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Телеметрия тканей</div>
+    <div class="space-y-2 text-xs">
+      <div class="flex justify-between">
+        <span class="text-slate-300">Снято гиперкератоза</span>
+        <span id="statRemoved" class="font-mono text-emerald-400">0%</span>
+      </div>
+      <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+        <div id="barRemoved" class="h-full bg-emerald-400 transition-all" style="width:0%"></div>
+      </div>
+
+      <div class="flex justify-between pt-1">
+        <span class="text-slate-300">Температура кожи</span>
+        <span id="statTemp" class="font-mono text-sky-300">34.0 °C</span>
+      </div>
+      <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+        <div id="barTemp" class="h-full bg-sky-400 transition-all" style="width:15%"></div>
+      </div>
+
+      <div class="flex justify-between pt-1">
+        <span class="text-slate-300">Увлажнение (кератолиз)</span>
+        <span id="statHydration" class="font-mono text-amber-300">12%</span>
+      </div>
+      <div class="flex justify-between pt-1">
+        <span class="text-slate-300">Микротравмы (дерма)</span>
+        <span id="statBleed" class="font-mono text-rose-400">0</span>
+      </div>
+      <div class="flex justify-between pt-1">
+        <span class="text-slate-300">Стерильность зоны</span>
+        <span id="statAseptic" class="font-mono text-cyan-300">60%</span>
+      </div>
+    </div>
+    <div id="eventLog" class="text-[11px] bg-slate-950/70 border border-slate-800 rounded-lg p-2 text-slate-300 min-h-[44px]">
+      Готово к работе. Рекомендуется начать с антисептика или кератолитика.
+    </div>
+  </aside>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    const container = document.getElementById('viewer');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0f17);
+
+    const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.05, 50);
+    camera.position.set(0, 3.6, 3.8);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.5);
+    keyLight.position.set(3, 6, 4);
+    scene.add(keyLight);
+
+    // Сетка поверхности пятки / свода (Heightmap / Vertex Deformation)
+    const SEG = 64;
+    const SIZE = 3.2;
+    const skinGeo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+    skinGeo.rotateX(-Math.PI / 2);
+
+    const count = skinGeo.attributes.position.count;
+    const callusMask = new Float32Array(count);   // толщина гиперкератоза 0..1
+    const baseHeight = new Float32Array(count);   // базовая высота здоровой кожи
+    const damageMask = new Float32Array(count);   // повреждение дермы / кровотечение 0..1
+    const hydrationMask = new Float32Array(count); // размягчение мочевиной 0..1
+    const colors = new Float32Array(count * 3);
+
+    function initTissueData() {
+      const pos = skinGeo.attributes.position;
+      for (let i = 0; i < count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const r = Math.hypot(x, z);
+        // Купол пятки
+        const dome = Math.max(0, 1 - (r / 1.75) ** 2) * 0.55;
+        baseHeight[i] = dome;
+
+        // Островковый гиперкератоз и трещины
+        const ridge = Math.abs(Math.sin(x * 5.2 + z * 2.1) * Math.cos(z * 5.0 - x * 1.8));
+        const crack = ridge < 0.14 ? 0.05 : 1.0;
+        const zone = Math.max(0, 1 - (r / 1.15) ** 2);
+        callusMask[i] = zone * crack * 0.9;
+        damageMask[i] = 0;
+        hydrationMask[i] = 0.12;
+      }
+      updateGeometryAndColors();
+    }
+
+    const colHealthy = new THREE.Color(0xd9a282);
+    const colCallus = new THREE.Color(0xb8964e);
+    const colSoft = new THREE.Color(0xdcc27c);
+    const colCrack = new THREE.Color(0x5c3621);
+    const colBleed = new THREE.Color(0xa61c1c);
+    const tmpCol = new THREE.Color();
+
+    function updateGeometryAndColors() {
+      const pos = skinGeo.attributes.position;
+      for (let i = 0; i < count; i++) {
+        const h = baseHeight[i] + callusMask[i] * 0.34 - damageMask[i] * 0.14;
+        pos.setY(i, h);
+
+        tmpCol.copy(colHealthy);
+        if (callusMask[i] > 0.05) {
+          const cCol = colCallus.clone().lerp(colSoft, hydrationMask[i] * 0.7);
+          tmpCol.lerp(cCol, Math.min(1, callusMask[i] * 1.2));
+        } else if (callusMask[i] > 0.01) {
+          tmpCol.lerp(colCrack, 0.45);
+        }
+        if (damageMask[i] > 0.02) {
+          tmpCol.lerp(colBleed, Math.min(1, damageMask[i] * 1.5));
+        }
+        colors[i * 3] = tmpCol.r;
+        colors[i * 3 + 1] = tmpCol.g;
+        colors[i * 3 + 2] = tmpCol.b;
+      }
+      skinGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      pos.needsUpdate = true;
+      skinGeo.computeVertexNormals();
+    }
+
+    const skinMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.72,
+      metalness: 0.04
+    });
+    const skinMesh = new THREE.Mesh(skinGeo, skinMat);
+    scene.add(skinMesh);
+
+    // 3D-курсор инструмента
+    const toolCursor = new THREE.Group();
+    const burMesh = new THREE.Mesh(
+      new THREE.ConeGeometry(0.11, 0.35, 16),
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.25 })
+    );
+    burMesh.position.y = 0.22;
+    burMesh.rotation.x = Math.PI;
+    toolCursor.add(burMesh);
+    toolCursor.visible = false;
+    scene.add(toolCursor);
+
+    // Система частиц (опилки кожи / спрей / капли)
+    const PART_COUNT = 260;
+    const partGeo = new THREE.BufferGeometry();
+    const partPos = new Float32Array(PART_COUNT * 3);
+    const partVel = [];
+    for (let i = 0; i < PART_COUNT; i++) {
+      partPos[i * 3 + 1] = -10;
+      partVel.push(new THREE.Vector3());
+    }
+    partGeo.setAttribute('position', new THREE.BufferAttribute(partPos, 3));
+    const partMat = new THREE.PointsMaterial({ color: 0xe6d3a3, size: 0.045, transparent: true, opacity: 0.9 });
+    const particles = new THREE.Points(partGeo, partMat);
+    scene.add(particles);
+    let pCursor = 0;
+
+    function emitParticles(point, colorHex, speed = 0.8) {
+      partMat.color.setHex(colorHex);
+      for (let k = 0; k < 4; k++) {
+        const idx = pCursor % PART_COUNT;
+        partPos[idx * 3] = point.x;
+        partPos[idx * 3 + 1] = point.y + 0.05;
+        partPos[idx * 3 + 2] = point.z;
+        partVel[idx].set(
+          (Math.random() - 0.5) * speed,
+          0.6 + Math.random() * speed,
+          (Math.random() - 0.5) * speed
+        );
+        pCursor++;
+      }
+      partGeo.attributes.position.needsUpdate = true;
+    }
+
+    // Состояние симуляции
+    let activeTool = 'bur';
+    let rpm = 20000;
+    let pressure = 1.5;
+    let skinTemp = 34.0;
+    let aseptic = 60;
+    let initialCallusSum = 0;
+
+    initTissueData();
+    initialCallusSum = callusMask.reduce((a, b) => a + b, 0);
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let isPointerDown = false;
+
+    const logEl = document.getElementById('eventLog');
+    function log(msg) { logEl.textContent = msg; }
+
+    function applyToolAt(hitPoint, dt) {
+      const pos = skinGeo.attributes.position;
+      const radius = activeTool === 'disk' ? 0.55 : activeTool === 'spray' || activeTool === 'urea' ? 0.65 : 0.34;
+      let changed = false;
+
+      for (let i = 0; i < count; i++) {
+        const dx = pos.getX(i) - hitPoint.x;
+        const dz = pos.getZ(i) - hitPoint.z;
+        const d = Math.hypot(dx, dz);
+        if (d > radius) continue;
+        const falloff = 1 - d / radius;
+
+        if (activeTool === 'urea') {
+          hydrationMask[i] = Math.min(1, hydrationMask[i] + dt * 1.4 * falloff);
+          emitParticles(hitPoint, 0xfde68a, 0.35);
+          changed = true;
+        } else if (activeTool === 'antiseptic') {
+          aseptic = Math.min(100, aseptic + dt * 2.5);
+          emitParticles(hitPoint, 0x67e8f9, 0.45);
+        } else if (activeTool === 'spray') {
+          skinTemp = Math.max(32.0, skinTemp - dt * 3.8);
+          hydrationMask[i] = Math.min(1, hydrationMask[i] + dt * 0.4 * falloff);
+          emitParticles(hitPoint, 0x93c5fd, 1.1);
+          changed = true;
+        } else if (activeTool === 'emollient') {
+          hydrationMask[i] = Math.min(1, hydrationMask[i] + dt * 0.9 * falloff);
+          damageMask[i] = Math.max(0, damageMask[i] - dt * 0.35 * falloff);
+          emitParticles(hitPoint, 0x6ee7b7, 0.25);
+          changed = true;
+        } else if (activeTool === 'hemostatic') {
+          if (damageMask[i] > 0) {
+            damageMask[i] = Math.max(0, damageMask[i] - dt * 1.8 * falloff);
+            emitParticles(hitPoint, 0xfda4af, 0.25);
+            changed = true;
+          }
+        } else {
+          // Механические инструменты (Abrasion / Cut)
+          const softBonus = 1 + hydrationMask[i] * 1.5;
+          const speedFactor = (rpm / 20000) * (pressure / 1.5);
+          const rate = (activeTool === 'scalpel' ? 1.8 : activeTool === 'bur' ? 1.25 : 0.95) * softBonus * speedFactor * dt * falloff;
+
+          if (callusMask[i] > 0.01) {
+            callusMask[i] = Math.max(0, callusMask[i] - rate);
+            skinTemp = Math.min(54.0, skinTemp + dt * 1.15 * speedFactor);
+            emitParticles(hitPoint, 0xe6d3a3, 0.9);
+            changed = true;
+          } else if (pressure > 1.8 || activeTool === 'scalpel') {
+            damageMask[i] = Math.min(1, damageMask[i] + rate * 0.65);
+            emitParticles(hitPoint, 0xdc2626, 0.6);
+            log('Внимание: достигнута дерма — микротравма! Примените гемостатик и снизьте нажим.');
+            changed = true;
+          }
+        }
+      }
+
+      if (changed) updateGeometryAndColors();
+    }
+
+    function updateTelemetry() {
+      const currentCallus = callusMask.reduce((a, b) => a + b, 0);
+      const removedPct = Math.min(100, Math.round((1 - currentCallus / initialCallusSum) * 100));
+      document.getElementById('statRemoved').textContent = `${removedPct}%`;
+      document.getElementById('barRemoved').style.width = `${removedPct}%`;
+
+      document.getElementById('statTemp').textContent = `${skinTemp.toFixed(1)} °C`;
+      const tempPct = Math.min(100, Math.max(0, ((skinTemp - 32) / 22) * 100));
+      const barTemp = document.getElementById('barTemp');
+      barTemp.style.width = `${tempPct}%`;
+      barTemp.className = `h-full transition-all ${skinTemp > 42 ? 'bg-rose-500' : skinTemp > 38 ? 'bg-amber-400' : 'bg-sky-400'}`;
+
+      const avgHyd = Math.round((hydrationMask.reduce((a, b) => a + b, 0) / count) * 100);
+      document.getElementById('statHydration').textContent = `${avgHyd}%`;
+
+      const bleedSpots = damageMask.filter(v => v > 0.15).length;
+      document.getElementById('statBleed').textContent = bleedSpots;
+      document.getElementById('statAseptic').textContent = `${Math.round(aseptic)}%`;
+    }
+
+    // UI событий
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tool-btn').forEach(b => {
+          b.classList.remove('bg-sky-500/20', 'border-sky-400', 'text-sky-200');
+          b.classList.add('bg-slate-950', 'border-slate-700');
+        });
+        btn.classList.add('bg-sky-500/20', 'border-sky-400', 'text-sky-200');
+        btn.classList.remove('bg-slate-950', 'border-slate-700');
+        activeTool = btn.dataset.tool;
+        log(`Выбран: ${btn.textContent}`);
+      });
+    });
+
+    document.getElementById('rpmSlider').addEventListener('input', e => {
+      rpm = Number(e.target.value);
+      document.getElementById('rpmVal').textContent = `${rpm.toLocaleString('ru-RU')} об/мин`;
+    });
+    document.getElementById('pressureSlider').addEventListener('input', e => {
+      pressure = Number(e.target.value);
+      document.getElementById('pressureVal').textContent = `${pressure.toFixed(1)} Н`;
+    });
+    document.getElementById('btnReset').addEventListener('click', () => {
+      skinTemp = 34.0;
+      aseptic = 60;
+      initTissueData();
+      log('Кейс сброшен. Гиперкератоз восстановлен.');
+    });
+
+    window.addEventListener('pointermove', e => {
+      pointer.x = (e.clientX / innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+    });
+    window.addEventListener('pointerdown', e => {
+      if (e.button === 0 && e.target === renderer.domElement) isPointerDown = true;
+    });
+    window.addEventListener('pointerup', () => { isPointerDown = false; });
+    window.addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    (function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+
+      // Естественное остывание кожи
+      skinTemp = Math.max(34.0, skinTemp - dt * 0.45);
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(skinMesh);
+      if (hits.length > 0) {
+        const pt = hits[0].point;
+        toolCursor.visible = true;
+        toolCursor.position.copy(pt);
+        burMesh.rotation.y += dt * (rpm / 1500);
+        if (isPointerDown) applyToolAt(pt, dt);
+      } else {
+        toolCursor.visible = false;
+      }
+
+      // Физика частиц
+      for (let i = 0; i < PART_COUNT; i++) {
+        if (partPos[i * 3 + 1] > -5) {
+          partVel[i].y -= 3.2 * dt;
+          partPos[i * 3] += partVel[i].x * dt;
+          partPos[i * 3 + 1] += partVel[i].y * dt;
+          partPos[i * 3 + 2] += partVel[i].z * dt;
+        }
+      }
+      partGeo.attributes.position.needsUpdate = true;
+
+      controls.update();
+      updateTelemetry();
+      renderer.render(scene, camera);
+    })();
+  </script>
+</body>
 </html>
