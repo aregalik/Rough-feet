@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#dce6dc" />
+    <title>Стопа — клиника ухода</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2232%22 fill=%22%2358705d%22/><text x=%2232%22 y=%2244%22 text-anchor=%22middle%22 font-size=%2236%22 fill=%22white%22 font-family=%22serif%22>S</text></svg>" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <div>
+            <strong>Стопа</strong>
+            <span>Клиника ухода</span>
+          </div>
+        </div>
+        <button class="icon-button" id="reset-button" type="button" aria-label="Начать заново">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 11a8 8 0 1 0-2.34 5.66M20 11V5m0 6h-6" />
+          </svg>
+        </button>
+      </header>
+
+      <section class="patient-panel" aria-label="Пациент">
+        <div>
+          <span class="eyebrow">Кабинет 2</span>
+          <h1>Уход за стопой</h1>
+        </div>
+        <div class="progress-card">
+          <span id="progress-label">0%</span>
+          <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        </div>
+      </section>
+
+      <section class="treatment-table" aria-label="Рабочая зона">
+        <div class="table-grid" aria-hidden="true"></div>
+
+        <div class="instruction" id="instruction">
+          <span class="instruction-dot"></span>
+          <span id="instruction-text">Выберите инструмент</span>
+        </div>
+
+        <div class="foot-wrap" id="foot-wrap">
+          <svg class="foot" id="foot" viewBox="0 0 520 430" role="img" aria-label="Правая стопа">
+            <defs>
+              <linearGradient id="skinGradient" x1="0" y1="0" x2="0.9" y2="1">
+                <stop offset="0" stop-color="#f3c7a8" />
+                <stop offset="0.55" stop-color="#dfaa86" />
+                <stop offset="1" stop-color="#c88e69" />
+              </linearGradient>
+              <radialGradient id="heelShade" cx="50%" cy="48%" r="55%">
+                <stop offset="0" stop-color="#a86f55" stop-opacity=".18" />
+                <stop offset="1" stop-color="#7e4f3d" stop-opacity=".42" />
+              </radialGradient>
+              <filter id="skinShadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#46604e" flood-opacity=".24" />
+              </filter>
+              <filter id="softNoise">
+                <feTurbulence baseFrequency=".8" numOctaves="2" seed="8" type="fractalNoise" result="noise" />
+                <feComposite in="noise" in2="SourceGraphic" operator="in" result="texture" />
+                <feBlend in="SourceGraphic" in2="texture" mode="soft-light" />
+              </filter>
+              <clipPath id="footClip">
+                <path d="M126 390C91 373 75 344 83 315c8-28 31-54 54-77 23-24 42-59 48-102 5-38 27-74 63-89 39-16 80-7 103 24 20 27 16 60 12 91-4 37 3 70 24 102 14 21 41 40 67 64 18 16 22 42 10 61-16 25-52 27-83 17-31-10-59-8-87 9-39 24-117 31-168-15Z" />
+              </clipPath>
+            </defs>
+
+            <g filter="url(#skinShadow)">
+              <path class="foot-shadow" d="M126 394C91 377 75 348 83 319c8-28 31-54 54-77 23-24 42-59 48-102 5-38 27-74 63-89 39-16 80-7 103 24 20 27 16 60 12 91-4 37 3 70 24 102 14 21 41 40 67 64 18 16 22 42 10 61-16 25-52 27-83 17-31-10-59-8-87 9-39 24-117 31-168-25Z" />
+              <path class="foot-base" d="M126 390C91 373 75 344 83 315c8-28 31-54 54-77 23-24 42-59 48-102 5-38 27-74 63-89 39-16 80-7 103 24 20 27 16 60 12 91-4 37 3 70 24 102 14 21 41 40 67 64 18 16 22 42 10 61-16 25-52 27-83 17-31-10-59-8-87 9-39 24-117 31-168-15Z" fill="url(#skinGradient)" />
+              <path d="M126 390C91 373 75 344 83 315c8-28 31-54 54-77 23-24 42-59 48-102 5-38 27-74 63-89 39-16 80-7 103 24 20 27 16 60 12 91-4 37 3 70 24 102 14 21 41 40 67 64 18 16 22 42 10 61-16 25-52 27-83 17-31-10-59-8-87 9-39 24-117 31-168-15Z" fill="url(#heelShade)" opacity=".22" clip-path="url(#footClip)" />
+              <g clip-path="url(#footClip)" opacity=".28" class="skin-details">
+                <circle cx="219" cy="225" r="1.2" /><circle cx="247" cy="238" r="1" /><circle cx="198" cy="264" r="1" />
+                <circle cx="279" cy="274" r="1.2" /><circle cx="308" cy="251" r="1" /><circle cx="223" cy="306" r="1.2" />
+                <circle cx="346" cy="322" r="1" /><circle cx="180" cy="348" r="1.2" /><circle cx="270" cy="354" r="1" />
+                <circle cx="198" cy="193" r="1" /><circle cx="332" cy="207" r="1.2" /><circle cx="366" cy="284" r="1" />
+                <path d="M159 299c18 14 27 35 25 58M246 180c17 14 27 32 27 52M290 129c15 12 25 29 27 48" />
+              </g>
+            </g>
+
+            <g class="lesions" aria-label="Зоны ухода">
+              <g class="callus" data-progress="0" data-name="большой палец" transform="translate(194 105)">
+                <ellipse rx="36" ry="24" />
+                <ellipse class="callus-core" rx="20" ry="12" />
+              </g>
+              <g class="callus" data-progress="0" data-name="подушка стопы" transform="translate(284 226)">
+                <ellipse rx="42" ry="31" />
+                <ellipse class="callus-core" rx="24" ry="16" />
+              </g>
+              <g class="callus" data-progress="0" data-name="пяточная зона" transform="translate(137 338)">
+                <ellipse rx="38" ry="29" />
+                <ellipse class="callus-core" rx="21" ry="15" />
+              </g>
+              <g class="callus small" data-progress="0" data-name="мизинец" transform="translate(402 338)">
+                <ellipse rx="27" ry="21" />
+                <ellipse class="callus-core" rx="13" ry="10" />
+              </g>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <section class="tool-panel" aria-label="Инструменты">
+        <div class="tool-heading">
+          <span>Инструменты</span>
+          <span id="tool-tip">Выберите для работы</span>
+        </div>
+        <div class="tools">
+          <button class="tool active" type="button" data-tool="brush" aria-pressed="true">
+            <span class="tool-icon brush-icon" aria-hidden="true">
+              <span></span>
+            </span>
+            <span><strong>Фреза</strong><small>Твердосплавная</small></span>
+          </button>
+          <button class="tool" type="button" data-tool="rasp" aria-pressed="false">
+            <span class="tool-icon rasp-icon" aria-hidden="true">
+              <span></span>
+            </span>
+            <span><strong>Алмазный диск</strong><small>Точная обработка</small></span>
+          </button>
+          <button class="tool" type="button" data-tool="cream" aria-pressed="false">
+            <span class="tool-icon cream-icon" aria-hidden="true">
+              <span></span>
+            </span>
+            <span><strong>Кюретка</strong><small>Финишная очистка</small></span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="script.js"></script>
+  </body>
+</html>
