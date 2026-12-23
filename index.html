@@ -1,871 +1,153 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Уход за стопой — браузерная игра подолога</title>
-  <style>
-    :root {
-      color-scheme: light;
-      --ink: #2b2926;
-      --muted: #89847d;
-      --line: rgba(53, 49, 42, .16);
-      --panel: rgba(250, 248, 242, .88);
-      --accent: #aa7554;
-      --accent-soft: #ead9c9;
-    }
-
-    * { box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
-    body {
-      color: var(--ink);
-      background: #e5dfd5;
-      font-family: Inter, "Helvetica Neue", Arial, sans-serif;
-      -webkit-font-smoothing: antialiased;
-      -webkit-tap-highlight-color: transparent;
-    }
-    button, input { font: inherit; }
-    button { color: inherit; }
-    #viewer { position: fixed; inset: 0; z-index: 0; }
-    #viewer canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-
-    .game-header {
-      position: fixed;
-      z-index: 5;
-      inset: 18px 22px auto;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      pointer-events: none;
-    }
-    .brand-card, .reset-button, .hud-card, .tool-dock, .bottom-bar, .details-popover {
-      border: 1px solid var(--line);
-      background: var(--panel);
-      box-shadow: 0 12px 36px rgba(55, 46, 34, .1);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-    }
-    .brand-card {
-      padding: 13px 17px 12px;
-      border-radius: 14px;
-      pointer-events: auto;
-    }
-    .brand-kicker, .section-kicker {
-      color: var(--muted);
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: .16em;
-      text-transform: uppercase;
-    }
-    .brand-card h1 {
-      margin: 4px 0 2px;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 22px;
-      font-weight: 400;
-      letter-spacing: -.025em;
-    }
-    .brand-card p { margin: 0; color: #777169; font-size: 11px; }
-    .header-actions { display: flex; gap: 8px; pointer-events: auto; }
-    .reset-button, .icon-button {
-      min-height: 42px;
-      padding: 0 15px;
-      border-radius: 12px;
-      background: rgba(250, 248, 242, .88);
-      font-size: 12px;
-      cursor: pointer;
-      transition: background .16s ease, transform .16s ease;
-    }
-    .reset-button:hover, .icon-button:hover { background: #fffdf8; }
-    .reset-button:active, .tool-btn:active { transform: scale(.97); }
-
-    .hud-card {
-      position: fixed;
-      z-index: 4;
-      top: 132px;
-      left: 22px;
-      width: 190px;
-      padding: 14px 15px;
-      border-radius: 13px;
-    }
-    .hud-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
-    .case-number { color: var(--accent); font-family: Georgia, serif; font-size: 12px; }
-    .metric { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 9px 0; font-size: 11px; }
-    .metric-label { color: #777169; }
-    .metric-value { color: #39342f; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
-    .metric-value.warm { color: #a56d49; }
-    .progress-track { height: 3px; margin: -4px 0 11px; overflow: hidden; border-radius: 4px; background: rgba(55,49,42,.12); }
-    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width .25s ease; }
-    .temperature-track { margin-top: -4px; margin-bottom: 9px; }
-    .microtrauma { color: #9e554d; }
-
-    .tool-dock {
-      position: fixed;
-      z-index: 5;
-      top: 84px;
-      right: 22px;
-      width: min(475px, 42vw);
-      max-height: calc(100vh - 220px);
-      padding: 13px;
-      overflow-y: auto;
-      border-radius: 16px;
-    }
-    .dock-header { display: flex; align-items: center; justify-content: space-between; margin: 0 1px 9px; }
-    .dock-header strong { font-family: Georgia, serif; font-size: 16px; font-weight: 400; }
-    .dock-header span { color: var(--muted); font-size: 10px; }
-    .tool-section + .tool-section { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(53,49,42,.1); }
-    .section-kicker { margin: 0 0 7px 2px; font-size: 8px; }
-    .tool-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
-    .tool-btn {
-      min-width: 0;
-      min-height: 68px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      padding: 5px 3px;
-      border: 1px solid transparent;
-      border-radius: 10px;
-      background: transparent;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color .16s ease, background .16s ease, transform .16s ease;
-    }
-    .tool-btn:hover { background: rgba(255,255,255,.55); }
-    .tool-btn.selected {
-      border-color: rgba(154, 104, 72, .46);
-      background: #fffdf8;
-      box-shadow: 0 3px 12px rgba(80, 57, 39, .08);
-    }
-    .tool-glyph {
-      width: 32px;
-      height: 32px;
-      display: grid;
-      place-items: center;
-      border: 1px solid rgba(64,58,50,.13);
-      border-radius: 8px;
-      color: #655b50;
-      background: linear-gradient(145deg, #f8f6f0, #e8e2d8);
-      font-family: Georgia, serif;
-      font-size: 18px;
-      line-height: 1;
-    }
-    .tool-btn[data-tool="urea"] .tool-glyph,
-    .tool-btn[data-tool="emollient"] .tool-glyph { color: #9d774c; }
-    .tool-btn[data-tool="antiseptic"] .tool-glyph,
-    .tool-btn[data-tool="spray"] .tool-glyph { color: #6e9194; }
-    .tool-btn[data-tool="hemostatic"] .tool-glyph { color: #a35b58; }
-    .tool-name { max-width: 100%; color: #5c554d; font-size: 9px; line-height: 1.1; }
-
-    .details-row { display: flex; gap: 7px; margin-top: 9px; }
-    .details-popover {
-      min-width: 0;
-      flex: 1;
-      border-radius: 10px;
-      box-shadow: none;
-    }
-    .details-popover summary {
-      padding: 8px 10px;
-      color: #756d63;
-      font-size: 10px;
-      list-style: none;
-      cursor: pointer;
-    }
-    .details-popover summary::-webkit-details-marker { display: none; }
-    .details-content { display: grid; gap: 8px; padding: 0 10px 10px; }
-    .details-content label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #746d64; font-size: 10px; }
-    .details-content input[type="range"] { width: 55%; accent-color: var(--accent); }
-    .layer-option { justify-content: flex-start !important; }
-    .layer-option input { accent-color: var(--accent); }
-
-    .bottom-bar {
-      position: fixed;
-      z-index: 4;
-      right: 22px;
-      bottom: 18px;
-      left: 22px;
-      min-height: 52px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      padding: 8px 15px;
-      border-radius: 13px;
-    }
-    .bottom-caption { min-width: 0; }
-    .bottom-caption .section-kicker { margin: 0 0 4px; }
-    #eventLog { overflow: hidden; color: #5e5850; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-    .bottom-hint { display: flex; align-items: center; gap: 7px; color: #79736a; font-size: 10px; white-space: nowrap; }
-    .hint-dot { width: 7px; height: 7px; border-radius: 50%; background: #9d8064; }
-
-    @media (min-width: 1000px) {
-      .tool-dock { width: 455px; }
-      .hud-card { width: 205px; }
-    }
-    @media (max-width: 700px) {
-      .game-header { inset: max(10px, env(safe-area-inset-top)) 10px auto; }
-      .brand-card { padding: 9px 12px; border-radius: 12px; }
-      .brand-card h1 { font-size: 18px; }
-      .brand-card p { font-size: 9px; }
-      .brand-kicker { font-size: 7px; }
-      .reset-button { min-height: 38px; padding: 0 10px; font-size: 10px; }
-      .hud-card { top: 112px; left: 10px; width: 142px; padding: 10px; border-radius: 11px; }
-      .hud-heading { margin-bottom: 7px; }
-      .hud-heading strong { font-size: 12px; }
-      .case-number { font-size: 10px; }
-      .metric { margin: 6px 0; gap: 4px; font-size: 9px; }
-      .progress-track { margin-bottom: 8px; }
-      .tool-dock {
-        top: auto;
-        right: 8px;
-        bottom: calc(68px + env(safe-area-inset-bottom));
-        left: 8px;
-        width: auto;
-        max-height: 32vh;
-        padding: 9px;
-        border-radius: 14px;
-      }
-      .dock-header { margin-bottom: 4px; }
-      .dock-header strong { font-size: 14px; }
-      .dock-header span { font-size: 9px; }
-      .tool-section + .tool-section { margin-top: 5px; padding-top: 5px; }
-      .section-kicker { margin-bottom: 4px; font-size: 7px; }
-      .tool-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
-      .tool-btn { min-height: 52px; gap: 2px; padding: 2px 1px; border-radius: 8px; }
-      .tool-glyph { width: 25px; height: 25px; border-radius: 6px; font-size: 15px; }
-      .tool-name { font-size: 7px; }
-      .details-row { margin-top: 5px; }
-      .details-popover summary { padding: 6px 8px; font-size: 9px; }
-      .bottom-bar {
-        right: 8px;
-        bottom: max(8px, env(safe-area-inset-bottom));
-        left: 8px;
-        min-height: 48px;
-        padding: 7px 10px;
-        border-radius: 11px;
-      }
-      #eventLog { max-width: 66vw; font-size: 9px; }
-      .bottom-hint { font-size: 8px; }
-    }
-    @media (max-width: 360px) {
-      .hud-card { top: 105px; width: 130px; }
-      .tool-name { font-size: 6px; }
-      .tool-dock { max-height: 34vh; }
-    }
-  </style>
-</head>
-<body>
-  <div id="viewer"></div>
-
-  <header class="game-header">
-    <div class="brand-card">
-      <div class="brand-kicker">Кабинет подологии · Кейс 01</div>
-      <h1>Уход за стопой</h1>
-      <p>Пяточный гиперкератоз</p>
-    </div>
-    <div class="header-actions">
-      <button id="btnReset" class="reset-button" type="button">Начать заново</button>
-    </div>
-  </header>
-
-  <aside class="hud-card" aria-label="Состояние стопы">
-    <div class="hud-heading">
-      <strong class="section-kicker">Состояние кожи</strong>
-      <span class="case-number">01 / 01</span>
-    </div>
-    <div class="metric">
-      <span class="metric-label">Обработано</span>
-      <span id="statRemoved" class="metric-value">0%</span>
-    </div>
-    <div class="progress-track"><div id="barRemoved" class="progress-fill"></div></div>
-    <div class="metric">
-      <span class="metric-label">Температура</span>
-      <span id="statTemp" class="metric-value">34.0 °C</span>
-    </div>
-    <div class="progress-track temperature-track"><div id="barTemp" class="progress-fill" style="width:15%"></div></div>
-    <div class="metric">
-      <span class="metric-label">Увлажнение</span>
-      <span id="statHydration" class="metric-value warm">12%</span>
-    </div>
-    <div class="metric">
-      <span class="metric-label">Микротравмы</span>
-      <span id="statBleed" class="metric-value microtrauma">0</span>
-    </div>
-    <div class="metric">
-      <span class="metric-label">Стерильность</span>
-      <span id="statAseptic" class="metric-value">60%</span>
-    </div>
-  </aside>
-
-  <aside class="tool-dock" aria-label="Палитра инструментов">
-    <div class="dock-header">
-      <strong>Инструменты</strong>
-      <span>Выберите и проведите по коже</span>
-    </div>
-    <section class="tool-section">
-      <div class="section-kicker">Аппаратная обработка</div>
-      <div class="tool-grid" id="toolGrid">
-        <button data-tool="bur" class="tool-btn selected" type="button" aria-pressed="true" aria-label="Фреза твердосплавная">
-          <span class="tool-glyph" aria-hidden="true">✳</span><span class="tool-name">Фреза</span>
-        </button>
-        <button data-tool="disk" class="tool-btn" type="button" aria-pressed="false" aria-label="Алмазный диск">
-          <span class="tool-glyph" aria-hidden="true">◉</span><span class="tool-name">Алмазный диск</span>
-        </button>
-        <button data-tool="curette" class="tool-btn" type="button" aria-pressed="false" aria-label="Кюретка">
-          <span class="tool-glyph" aria-hidden="true">⌒</span><span class="tool-name">Кюретка</span>
-        </button>
-        <button data-tool="scalpel" class="tool-btn" type="button" aria-pressed="false" aria-label="Скальпель номер 15">
-          <span class="tool-glyph" aria-hidden="true">／</span><span class="tool-name">Скальпель</span>
-        </button>
-        <button data-tool="nippers" class="tool-btn" type="button" aria-pressed="false" aria-label="Кусачки для ногтей">
-          <span class="tool-glyph" aria-hidden="true">⋈</span><span class="tool-name">Кусачки</span>
-        </button>
-      </div>
-    </section>
-    <section class="tool-section">
-      <div class="section-kicker">Средства и уход</div>
-      <div class="tool-grid" id="reagentGrid">
-        <button data-tool="urea" class="tool-btn" type="button" aria-pressed="false" aria-label="Кератолитик, мочевина 20%">
-          <span class="tool-glyph" aria-hidden="true">◌</span><span class="tool-name">Кератолитик</span>
-        </button>
-        <button data-tool="antiseptic" class="tool-btn" type="button" aria-pressed="false" aria-label="Антисептик">
-          <span class="tool-glyph" aria-hidden="true">✧</span><span class="tool-name">Антисептик</span>
-        </button>
-        <button data-tool="hemostatic" class="tool-btn" type="button" aria-pressed="false" aria-label="Гемостатик">
-          <span class="tool-glyph" aria-hidden="true">✚</span><span class="tool-name">Гемостатик</span>
-        </button>
-        <button data-tool="emollient" class="tool-btn" type="button" aria-pressed="false" aria-label="Эмолент">
-          <span class="tool-glyph" aria-hidden="true">◍</span><span class="tool-name">Эмолент</span>
-        </button>
-        <button data-tool="spray" class="tool-btn" type="button" aria-pressed="false" aria-label="Охлаждающий спрей">
-          <span class="tool-glyph" aria-hidden="true">❄</span><span class="tool-name">Спрей</span>
-        </button>
-      </div>
-    </section>
-    <div class="details-row">
-      <details class="details-popover">
-        <summary>Настройки аппарата</summary>
-        <div class="details-content">
-          <label>Обороты <span id="rpmVal">20 000 об/мин</span></label>
-          <input id="rpmSlider" type="range" min="5000" max="40000" step="1000" value="20000" />
-          <label>Сила нажима <span id="pressureVal">1.5 Н</span></label>
-          <input id="pressureSlider" type="range" min="0.2" max="4.0" step="0.1" value="1.5" />
-        </div>
-      </details>
-      <details class="details-popover">
-        <summary>Слои стопы</summary>
-        <div class="details-content">
-          <label class="layer-option"><input type="checkbox" data-layer="epidermis" checked /> Кожа</label>
-          <label class="layer-option"><input type="checkbox" data-layer="dermis" /> Дерма</label>
-          <label class="layer-option"><input type="checkbox" data-layer="subcutis" /> Клетчатка</label>
-          <label class="layer-option"><input type="checkbox" data-layer="muscles" /> Мышцы</label>
-          <label class="layer-option"><input type="checkbox" data-layer="bones" /> Кости</label>
-        </div>
-      </details>
-    </div>
-  </aside>
-
-  <footer class="bottom-bar">
-    <div class="bottom-caption">
-      <div class="section-kicker">Сеанс ухода</div>
-      <div id="eventLog">Зажмите и проведите инструментом по проблемной зоне</div>
-    </div>
-    <div class="bottom-hint"><span class="hint-dot"></span><span>Движение по коже</span></div>
-  </footer>
-
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f9fa">
+  <title>Подология 3D — симулятор ухода за стопой</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
   <script type="importmap">
     {
       "imports": {
-        "three": "./node_modules/three/build/three.module.js",
-        "three/addons/": "./node_modules/three/examples/jsm/"
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
       }
     }
   </script>
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  <script type="module" src="game.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-title">Подология 3D — уровень HARD</span>
+      <span class="brand-meta">PBR UV · Displacement · 38 очагов</span>
+      <label class="preset-button" style="cursor:pointer">
+        Загрузить скан
+        <input id="glbInput" type="file" accept=".glb,.gltf" hidden>
+      </label>
+    </div>
+    <nav class="presets" aria-label="Состояние стопы">
+      <button class="preset-button active" data-view="diag" type="button">Диагональ</button>
+      <button class="preset-button" data-view="bottom" type="button">Снизу</button>
+      <button class="preset-button" data-view="heel" type="button">Пятка</button>
+      <button class="preset-button active" data-mode="before" type="button">Сброс: HARD</button>
+      <button class="preset-button" data-mode="infected" type="button">Заражение</button>
+      <button class="preset-button" data-mode="clean" type="button">Норма</button>
+    </nav>
+  </header>
 
-    const container = document.getElementById('viewer');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xe5dfd5);
+  <main class="workspace">
+    <aside class="tool-panel card" aria-label="Инструменты и препараты">
+      <section>
+        <h2 class="section-title">Инструменты</h2>
+        <div class="tool-grid">
+          <button class="tool-btn active" data-tool="grinder" type="button">Фреза (спил)</button>
+          <button class="tool-btn" data-tool="disc" type="button">Шлиф-диск</button>
+          <button class="tool-btn" data-tool="spoon" type="button">Ложечка</button>
+          <button class="tool-btn" data-tool="blade" type="button">Лезвие</button>
+        </div>
+      </section>
 
-    const camera = new THREE.PerspectiveCamera(innerWidth < 700 ? 60 : 40, innerWidth / innerHeight, 0.05, 50);
-    camera.position.set(0, innerWidth < 700 ? 2.8 : 3.0, innerWidth < 700 ? 7.8 : 7.5);
+      <section>
+        <h2 class="section-title">Средства</h2>
+        <div class="tool-grid vertical">
+          <button class="tool-btn full" data-tool="softener" type="button">Размягчитель корки</button>
+          <button class="tool-btn full" data-tool="spray" type="button">Охлаждающий спрей</button>
+          <button class="tool-btn full" data-tool="wash" type="button">Антисептик</button>
+          <button class="tool-btn full" data-tool="stopblood" type="button">Остановка крови</button>
+          <button class="tool-btn full" data-tool="balm" type="button">Заживляющий крем</button>
+        </div>
+      </section>
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
-    container.appendChild(renderer.domElement);
+      <section class="slider-box" aria-label="Параметры обработки">
+        <div class="slider-row">
+          <label class="slider-label" for="rpmSlider">
+            <span>Скорость / обороты</span><span id="rpmLabel">24 000</span>
+          </label>
+          <input id="rpmSlider" type="range" min="6" max="42" value="24">
+        </div>
+        <div class="slider-row">
+          <label class="slider-label" for="pressSlider">
+            <span>Нажим</span><span id="pressLabel">Средний</span>
+          </label>
+          <input id="pressSlider" type="range" min="1" max="10" value="4">
+        </div>
+        <div class="slider-row">
+          <label class="slider-label" for="dispSlider">
+            <span>Глубина рельефа</span><span id="dispLabel">0.14</span>
+          </label>
+          <input id="dispSlider" type="range" min="0" max="30" value="14">
+        </div>
+      </section>
 
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      <div class="status-note" role="status" aria-live="polite">
+        <strong>Подсказка (HARD)</strong>
+        <span id="statusNote">Корка плотная: сначала размягчите или аккуратно снимите верхний слой фрезой.</span>
+      </div>
+    </aside>
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+    <section class="sim-stage" aria-label="Интерактивная модель стопы">
+      <div class="canvas-wrap">
+        <canvas id="simCanvas" width="512" height="680" aria-label="Подошва стопы — обрабатывайте инструментом"></canvas>
+        <div id="brushRing" aria-hidden="true"></div>
+      </div>
+    </section>
 
-    const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.5);
-    keyLight.position.set(3, 6, 4);
-    scene.add(keyLight);
-    scene.add(new THREE.HemisphereLight(0xfff4e8, 0x8b7b6c, 1.35));
-    const fillLight = new THREE.DirectionalLight(0xffead8, 0.65);
-    fillLight.position.set(-4, 2, -3);
-    scene.add(fillLight);
+    <aside class="status-panel card" aria-label="Состояние стопы">
+      <div>
+        <div class="score-row">
+          <span class="score-title">Состояние стопы</span>
+          <span id="overallScore" class="score-value">9%</span>
+        </div>
+        <div class="score-scale" aria-hidden="true"><div id="scaleMarker"></div></div>
 
-    const tissueMeshes = [];
-    const anatomyGroups = {
-      epidermis: new THREE.Group(),
-      dermis: new THREE.Group(),
-      subcutis: new THREE.Group(),
-      muscles: new THREE.Group(),
-      bones: new THREE.Group()
-    };
-    Object.values(anatomyGroups).forEach(group => scene.add(group));
-    anatomyGroups.dermis.visible = false;
-    anatomyGroups.subcutis.visible = false;
-    anatomyGroups.muscles.visible = false;
-    anatomyGroups.bones.visible = false;
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label-row"><span>Корки и натоптыши</span><span id="vCallus">94%</span></div>
+            <div class="metric-track"><div id="bCallus" class="metric-bar callus" style="width:94%"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label-row"><span>Глубокие стержни</span><span id="vCores">98%</span></div>
+            <div class="metric-track"><div id="bCores" class="metric-bar core" style="width:98%"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label-row"><span>Щели и трещины</span><span id="vCracks">86%</span></div>
+            <div class="metric-track"><div id="bCracks" class="metric-bar cracks" style="width:86%"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label-row"><span>Кровь и травмы</span><span id="vBlood">28%</span></div>
+            <div class="metric-track"><div id="bBlood" class="metric-bar blood" style="width:28%"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label-row"><span>Заражение</span><span id="vInfect">0%</span></div>
+            <div class="metric-track"><div id="bInfect" class="metric-bar" style="width:0%;background:#8bc34a"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label-row"><span>Некроз</span><span id="vNecro">0%</span></div>
+            <div class="metric-track"><div id="bNecro" class="metric-bar" style="width:0%;background:#202124"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label-row"><span>Заживление</span><span id="vHeal">0%</span></div>
+            <div class="metric-track"><div id="bHeal" class="metric-bar heal" style="width:0%"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label-row"><span>Температура</span><span id="vHeat">34.0 °C</span></div>
+            <div class="metric-track"><div id="bHeat" class="metric-bar heat" style="width:10%"></div></div>
+          </div>
+        </div>
+      </div>
 
-    const layerForName = name => {
-      if (name.startsWith('Epidermis_')) return 'epidermis';
-      if (name.startsWith('Dermis_')) return 'dermis';
-      if (name.startsWith('Subcutis_')) return 'subcutis';
-      if (name.startsWith('Muscles_') || name.startsWith('Tendon_')) return 'muscles';
-      if (name.startsWith('Bone_')) return 'bones';
-      return null;
-    };
-
-    let tissueVertexCount = 0;
-    let initialCallusSum = 0;
-    const initialHydration = 0.12;
-
-    function createSkinTextures() {
-      const size = 512;
-      const colorCanvas = document.createElement('canvas');
-      const bumpCanvas = document.createElement('canvas');
-      colorCanvas.width = colorCanvas.height = size;
-      bumpCanvas.width = bumpCanvas.height = size;
-      const colorContext = colorCanvas.getContext('2d');
-      const bumpContext = bumpCanvas.getContext('2d');
-      colorContext.fillStyle = '#ffffff';
-      colorContext.fillRect(0, 0, size, size);
-      bumpContext.fillStyle = '#808080';
-      bumpContext.fillRect(0, 0, size, size);
-
-      let seed = 19371;
-      const random = () => {
-        seed = (seed * 1664525 + 1013904223) >>> 0;
-        return seed / 4294967296;
-      };
-
-      for (let i = 0; i < 1800; i++) {
-        const x = random() * size;
-        const y = random() * size;
-        const radius = 0.45 + random() * 1.6;
-        const alpha = 0.025 + random() * 0.075;
-        colorContext.fillStyle = `rgba(92, 54, 37, ${alpha})`;
-        colorContext.beginPath();
-        colorContext.arc(x, y, radius, 0, Math.PI * 2);
-        colorContext.fill();
-
-        bumpContext.fillStyle = `rgba(42, 42, 42, ${0.08 + random() * 0.18})`;
-        bumpContext.beginPath();
-        bumpContext.arc(x, y, radius, 0, Math.PI * 2);
-        bumpContext.fill();
-        bumpContext.fillStyle = 'rgba(220, 220, 220, 0.13)';
-        bumpContext.beginPath();
-        bumpContext.arc(x - radius * 0.35, y - radius * 0.35, radius * 0.45, 0, Math.PI * 2);
-        bumpContext.fill();
-      }
-
-      for (let i = 0; i < 130; i++) {
-        const x = random() * size;
-        const y = random() * size;
-        const length = 2 + random() * 9;
-        colorContext.strokeStyle = `rgba(111, 73, 52, ${0.018 + random() * 0.035})`;
-        colorContext.lineWidth = 0.45 + random() * 0.55;
-        colorContext.beginPath();
-        colorContext.moveTo(x, y);
-        colorContext.quadraticCurveTo(x + length * 0.3, y - 1.5, x + length, y + random() * 2);
-        colorContext.stroke();
-      }
-
-      const colorTexture = new THREE.CanvasTexture(colorCanvas);
-      colorTexture.colorSpace = THREE.SRGBColorSpace;
-      colorTexture.wrapS = colorTexture.wrapT = THREE.RepeatWrapping;
-      colorTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      const bumpTexture = new THREE.CanvasTexture(bumpCanvas);
-      bumpTexture.wrapS = bumpTexture.wrapT = THREE.RepeatWrapping;
-      bumpTexture.anisotropy = colorTexture.anisotropy;
-      return { colorTexture, bumpTexture };
-    }
-
-    const skinTextures = createSkinTextures();
-
-    function initializeTissueMesh(mesh) {
-      const geometry = mesh.geometry;
-      const position = geometry.attributes.position;
-      const count = position.count;
-      const basePositions = position.array.slice();
-      const normals = geometry.attributes.normal.array.slice();
-      const callusMask = new Float32Array(count);
-      const damageMask = new Float32Array(count);
-      const hydrationMask = new Float32Array(count);
-      const baseColors = new Float32Array(count * 3);
-      const colorAttribute = new THREE.BufferAttribute(baseColors, 3);
-      colorAttribute.setUsage(THREE.DynamicDrawUsage);
-      geometry.setAttribute('color', colorAttribute);
-
-      for (let i = 0; i < count; i++) {
-        const x = basePositions[i * 3];
-        const z = basePositions[i * 3 + 2];
-        const heel = Math.hypot(x + 1.65, z) / 0.72;
-        const ball = Math.hypot(x - 0.95, z) / 0.68;
-        const callus = Math.max(0, 1 - Math.min(heel, ball));
-        callusMask[i] = callus * (0.72 + 0.28 * Math.abs(Math.sin(x * 9 + z * 7)));
-        hydrationMask[i] = initialHydration;
-      }
-
-      const originalMaterial = mesh.material;
-      const material = originalMaterial.clone();
-      material.vertexColors = true;
-      material.map = skinTextures.colorTexture;
-      material.bumpMap = skinTextures.bumpTexture;
-      material.bumpScale = 0.018;
-      material.roughness = Math.max(material.roughness, 0.76);
-      material.needsUpdate = true;
-      mesh.material = material;
-
-      tissueMeshes.push({ mesh, geometry, basePositions, normals, callusMask, initialCallusMask: callusMask.slice(), damageMask, hydrationMask, colorAttribute });
-      tissueVertexCount += count;
-      updateTissueMesh(tissueMeshes[tissueMeshes.length - 1]);
-    }
-
-    function updateTissueMesh(state) {
-      const { geometry, basePositions, normals, callusMask, damageMask, hydrationMask, colorAttribute } = state;
-      const positions = geometry.attributes.position.array;
-      const colors = colorAttribute.array;
-
-      for (let i = 0; i < callusMask.length; i++) {
-        const offset = i * 3;
-        const callus = callusMask[i];
-        const damage = damageMask[i];
-        const x = basePositions[offset];
-        const z = basePositions[offset + 2];
-        const grain = Math.abs(Math.sin(x * 31 + Math.sin(z * 16) * 1.3) * Math.cos(z * 29 - x * 7));
-        const crack = callus * Math.max(0, 1 - grain / 0.13) ** 2;
-        const height = callus * (0.035 + grain * 0.012) - damage * 0.018;
-        positions[offset] = basePositions[offset] + normals[offset] * height;
-        positions[offset + 1] = basePositions[offset + 1] + normals[offset + 1] * height;
-        positions[offset + 2] = basePositions[offset + 2] + normals[offset + 2] * height;
-
-        const soft = hydrationMask[i];
-        colors[offset] = Math.max(0, 1 - crack * 0.16 - damage * 0.12);
-        colors[offset + 1] = Math.max(0, 1 - callus * 0.14 - crack * 0.38 - damage * 0.65 + soft * callus * 0.04);
-        colors[offset + 2] = Math.max(0, 1 - callus * 0.3 - crack * 0.48 - damage * 0.55 + soft * callus * 0.08);
-      }
-
-      geometry.attributes.position.needsUpdate = true;
-      colorAttribute.needsUpdate = true;
-      geometry.computeVertexNormals();
-    }
-
-    function initializeModel(gltf) {
-      const meshes = [];
-      gltf.scene.traverse(object => {
-        if (object.isMesh) meshes.push(object);
-      });
-      meshes.forEach(object => {
-        const groupName = layerForName(object.name);
-        if (groupName) {
-          anatomyGroups[groupName].add(object);
-          if (groupName === 'epidermis') initializeTissueMesh(object);
-        } else {
-          scene.add(object);
-        }
-      });
-
-      initialCallusSum = tissueMeshes.reduce(
-        (sum, state) => sum + state.callusMask.reduce((total, value) => total + value, 0),
-        0
-      ) || 1;
-      document.getElementById('eventLog').textContent = '3D-модель загружена. Обрабатывайте зоны стопы инструментом.';
-      updateTelemetry();
-    }
-
-    const loader = new GLTFLoader();
-    loader.load(
-      './assets/foot_atlas_layers.glb',
-      initializeModel,
-      undefined,
-      error => {
-        console.error('Не удалось загрузить 3D-модель стопы:', error);
-        document.getElementById('eventLog').textContent = 'Не удалось загрузить модель стопы. Пересоберите assets/foot_atlas_layers.glb.';
-      }
-    );
-
-    document.querySelectorAll('[data-layer]').forEach(input => {
-      input.addEventListener('change', () => {
-        anatomyGroups[input.dataset.layer].visible = input.checked;
-      });
-    });
-
-    // 3D-курсор инструмента
-    const toolCursor = new THREE.Group();
-    const burMesh = new THREE.Mesh(
-      new THREE.ConeGeometry(0.11, 0.35, 16),
-      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.25 })
-    );
-    burMesh.position.y = 0.22;
-    burMesh.rotation.x = Math.PI;
-    toolCursor.add(burMesh);
-    toolCursor.visible = false;
-    scene.add(toolCursor);
-
-    // Система частиц (опилки кожи / спрей / капли)
-    const PART_COUNT = 260;
-    const partGeo = new THREE.BufferGeometry();
-    const partPos = new Float32Array(PART_COUNT * 3);
-    const partVel = [];
-    for (let i = 0; i < PART_COUNT; i++) {
-      partPos[i * 3 + 1] = -10;
-      partVel.push(new THREE.Vector3());
-    }
-    partGeo.setAttribute('position', new THREE.BufferAttribute(partPos, 3));
-    const partMat = new THREE.PointsMaterial({ color: 0xe6d3a3, size: 0.045, transparent: true, opacity: 0.9 });
-    const particles = new THREE.Points(partGeo, partMat);
-    scene.add(particles);
-    let pCursor = 0;
-
-    function emitParticles(point, colorHex, speed = 0.8) {
-      partMat.color.setHex(colorHex);
-      for (let k = 0; k < 4; k++) {
-        const idx = pCursor % PART_COUNT;
-        partPos[idx * 3] = point.x;
-        partPos[idx * 3 + 1] = point.y + 0.05;
-        partPos[idx * 3 + 2] = point.z;
-        partVel[idx].set(
-          (Math.random() - 0.5) * speed,
-          0.6 + Math.random() * speed,
-          (Math.random() - 0.5) * speed
-        );
-        pCursor++;
-      }
-      partGeo.attributes.position.needsUpdate = true;
-    }
-
-    // Состояние симуляции
-    let activeTool = 'bur';
-    let rpm = 20000;
-    let pressure = 1.5;
-    let skinTemp = 34.0;
-    let aseptic = 60;
-
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    let isPointerDown = false;
-
-    const logEl = document.getElementById('eventLog');
-    function log(msg) { logEl.textContent = msg; }
-
-    function applyToolAt(hitPoint, dt) {
-      const radius = activeTool === 'disk' ? 0.55 : activeTool === 'spray' || activeTool === 'urea' ? 0.65 : 0.34;
-      const speedFactor = (rpm / 20000) * (pressure / 1.5);
-      let changed = false;
-      let emittedColor = 0xe6d3a3;
-      let emittedSpeed = 0.8;
-
-      for (const state of tissueMeshes) {
-        const point = state.mesh.worldToLocal(hitPoint.clone());
-        const position = state.geometry.attributes.position.array;
-        const vertexCount = state.callusMask.length;
-
-        for (let i = 0; i < vertexCount; i++) {
-          const offset = i * 3;
-          const dx = position[offset] - point.x;
-          const dy = position[offset + 1] - point.y;
-          const dz = position[offset + 2] - point.z;
-          const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          if (distance > radius) continue;
-          const falloff = 1 - distance / radius;
-
-          if (activeTool === 'urea') {
-            state.hydrationMask[i] = Math.min(1, state.hydrationMask[i] + dt * 1.4 * falloff);
-            emittedColor = 0xfde68a;
-            emittedSpeed = 0.35;
-            changed = true;
-          } else if (activeTool === 'antiseptic') {
-            aseptic = Math.min(100, aseptic + dt * 2.5);
-            emittedColor = 0x67e8f9;
-            emittedSpeed = 0.45;
-          } else if (activeTool === 'spray') {
-            skinTemp = Math.max(32.0, skinTemp - dt * 3.8);
-            state.hydrationMask[i] = Math.min(1, state.hydrationMask[i] + dt * 0.4 * falloff);
-            emittedColor = 0x93c5fd;
-            emittedSpeed = 1.1;
-            changed = true;
-          } else if (activeTool === 'emollient') {
-            state.hydrationMask[i] = Math.min(1, state.hydrationMask[i] + dt * 0.9 * falloff);
-            state.damageMask[i] = Math.max(0, state.damageMask[i] - dt * 0.35 * falloff);
-            emittedColor = 0x6ee7b7;
-            emittedSpeed = 0.25;
-            changed = true;
-          } else if (activeTool === 'hemostatic') {
-            if (state.damageMask[i] > 0) {
-              state.damageMask[i] = Math.max(0, state.damageMask[i] - dt * 1.8 * falloff);
-              emittedColor = 0xfda4af;
-              emittedSpeed = 0.25;
-              changed = true;
-            }
-          } else {
-            const softBonus = 1 + state.hydrationMask[i] * 1.5;
-            const rate = (activeTool === 'scalpel' ? 1.8 : activeTool === 'bur' ? 1.25 : 0.95) * softBonus * speedFactor * dt * falloff;
-            if (state.callusMask[i] > 0.01) {
-              state.callusMask[i] = Math.max(0, state.callusMask[i] - rate);
-              skinTemp = Math.min(54.0, skinTemp + dt * 1.15 * speedFactor);
-              changed = true;
-            } else if (pressure > 1.8 || activeTool === 'scalpel') {
-              state.damageMask[i] = Math.min(1, state.damageMask[i] + rate * 0.65);
-              emittedColor = 0xdc2626;
-              emittedSpeed = 0.6;
-              log('Внимание: достигнута дерма — микротравма! Примените гемостатик и снизьте нажим.');
-              changed = true;
-            }
-          }
-        }
-
-        if (changed) updateTissueMesh(state);
-      }
-
-      if (changed || activeTool === 'antiseptic') {
-        emitParticles(hitPoint, emittedColor, emittedSpeed);
-      }
-    }
-
-    function updateTelemetry() {
-      let currentCallus = 0;
-      let hydrationTotal = 0;
-      let bleedSpots = 0;
-      for (const state of tissueMeshes) {
-        for (let i = 0; i < state.callusMask.length; i++) {
-          currentCallus += state.callusMask[i];
-          hydrationTotal += state.hydrationMask[i];
-          if (state.damageMask[i] > 0.15) bleedSpots++;
-        }
-      }
-      const removedPct = Math.min(100, Math.round((1 - currentCallus / initialCallusSum) * 100));
-      document.getElementById('statRemoved').textContent = `${removedPct}%`;
-      document.getElementById('barRemoved').style.width = `${removedPct}%`;
-
-      document.getElementById('statTemp').textContent = `${skinTemp.toFixed(1)} °C`;
-      const tempPct = Math.min(100, Math.max(0, ((skinTemp - 32) / 22) * 100));
-      const barTemp = document.getElementById('barTemp');
-      barTemp.style.width = `${tempPct}%`;
-      barTemp.style.background = skinTemp > 42 ? '#a85648' : skinTemp > 38 ? '#b79048' : '#829b96';
-
-      const avgHyd = tissueVertexCount ? Math.round((hydrationTotal / tissueVertexCount) * 100) : 0;
-      document.getElementById('statHydration').textContent = `${avgHyd}%`;
-
-      document.getElementById('statBleed').textContent = bleedSpots;
-      document.getElementById('statAseptic').textContent = `${Math.round(aseptic)}%`;
-    }
-
-    // UI событий
-    document.querySelectorAll('.tool-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tool-btn').forEach(b => {
-          b.classList.remove('selected');
-          b.setAttribute('aria-pressed', 'false');
-        });
-        btn.classList.add('selected');
-        btn.setAttribute('aria-pressed', 'true');
-        activeTool = btn.dataset.tool;
-        log(`Выбран инструмент: ${btn.getAttribute('aria-label') || btn.textContent.trim()}`);
-      });
-    });
-
-    document.getElementById('rpmSlider').addEventListener('input', e => {
-      rpm = Number(e.target.value);
-      document.getElementById('rpmVal').textContent = `${rpm.toLocaleString('ru-RU')} об/мин`;
-    });
-    document.getElementById('pressureSlider').addEventListener('input', e => {
-      pressure = Number(e.target.value);
-      document.getElementById('pressureVal').textContent = `${pressure.toFixed(1)} Н`;
-    });
-    document.getElementById('btnReset').addEventListener('click', () => {
-      skinTemp = 34.0;
-      aseptic = 60;
-      tissueMeshes.forEach(state => {
-        state.callusMask.set(state.initialCallusMask);
-        state.damageMask.fill(0);
-        state.hydrationMask.fill(initialHydration);
-        updateTissueMesh(state);
-      });
-      log('Кейс сброшен. Гиперкератоз восстановлен.');
-    });
-
-    window.addEventListener('pointermove', e => {
-      pointer.x = (e.clientX / innerWidth) * 2 - 1;
-      pointer.y = -(e.clientY / innerHeight) * 2 + 1;
-    });
-    window.addEventListener('pointerdown', e => {
-      if ((e.button === 0 || e.pointerType === 'touch') && e.target === renderer.domElement) {
-        isPointerDown = true;
-        if (e.pointerType === 'touch') controls.enabled = false;
-        if (navigator.vibrate) navigator.vibrate(8);
-      }
-    });
-    window.addEventListener('pointerup', () => {
-      isPointerDown = false;
-      controls.enabled = true;
-    });
-    window.addEventListener('resize', () => {
-      camera.aspect = innerWidth / innerHeight;
-      camera.fov = innerWidth < 700 ? 60 : 40;
-      camera.position.set(0, innerWidth < 700 ? 2.8 : 3.0, innerWidth < 700 ? 7.8 : 7.5);
-      camera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
-    });
-
-    const clock = new THREE.Clock();
-    (function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(0.05, clock.getDelta());
-
-      // Естественное остывание кожи
-      skinTemp = Math.max(34.0, skinTemp - dt * 0.45);
-
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(anatomyGroups.epidermis.children, true);
-      if (hits.length > 0) {
-        const pt = hits[0].point;
-        toolCursor.visible = true;
-        toolCursor.position.copy(pt);
-        burMesh.rotation.y += dt * (rpm / 1500);
-        if (isPointerDown) applyToolAt(pt, dt);
-      } else {
-        toolCursor.visible = false;
-      }
-
-      // Физика частиц
-      for (let i = 0; i < PART_COUNT; i++) {
-        if (partPos[i * 3 + 1] > -5) {
-          partVel[i].y -= 3.2 * dt;
-          partPos[i * 3] += partVel[i].x * dt;
-          partPos[i * 3 + 1] += partVel[i].y * dt;
-          partPos[i * 3 + 2] += partVel[i].z * dt;
-        }
-      }
-      partGeo.attributes.position.needsUpdate = true;
-
-      controls.update();
-      updateTelemetry();
-      renderer.render(scene, camera);
-    })();
-  </script>
+      <div class="generated-info">
+        <strong>Что сгенерировано</strong>
+        <div>• 18 плотных натоптышей</div>
+        <div>• 12 глубоких стержневых мозолей</div>
+        <div>• 8 межпальцевых уплотнений</div>
+        <div>• Вороной рельеф трещин пятки</div>
+        <div>• Поры и линии кожи</div>
+      </div>
+    </aside>
+  </main>
 </body>
 </html>
